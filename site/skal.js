@@ -139,7 +139,7 @@ function slagskal(c,L,E){const{A,T,B,t,fr,pj,fang,jag,han,forra,M,O,to,sch}=c,M0
   else if(v)L('vinner',86+vard,V[fang]>V[pj]?[`${M.S} ${M.v('take')} ${mal}. ${mot(fang,pj)}`,`${M.S} ${M.v('take')} ${mal}. It was protected, but the trade is good for ${M.o} anyway.`]:[`${M.S} ${M.v('take')} ${mal} and ${M.v('come')} out ahead.`]);
   else L('vinner',86+vard,[`${M.S} ${M.v('take')} ${mal}. It was protected, but not enough.`,`${M.S} ${M.v('take')} ${mal}, and ${O.s} ${O.v('gain')} nothing by taking back.`,`${stor(mal)} falls. If ${O.s} ${O.v('take')} back on ${to}, it only gets worse.`])}
  else if(netto>=0&&vard>=0&&V[fang]==V[pj]){const bb=ater.filter(a=>B[a].t=='p'),kan=(han=='w'?/[KQ]/:/[kq]/).test(A.rok);
-  if(pj=='q'&&kan&&sch&&ater.length&&ater.every(a=>B[a].t=='k')&&lagliga(B,han).every(([,b])=>b==t))L('rockadbort',88,[`The queens are traded. ${O.S} ${O.v('have')} to take with the king, and can't castle after that.`],[],[S[c.kh]]);
+  if(pj=='q'&&kan&&sch&&ater.length&&ater.every(a=>B[a].t=='k')&&lagliga(B,han).every(([,b])=>b==t))L('rockadbort',88,[`The queens are traded. ${O.S} ${O.v('have')} to take with the king and can't castle.`,`The queens are traded. ${O.S} ${O.v('have')} to take with the king.`],[],[S[c.kh]]);
   if(bb.length&&bb.length==ater.length&&lista(B,han,'p').some(q=>F(q)==F(t)&&!bb.includes(q)))L('dubbel',79,[`${M.S} ${M.v('trade')} on ${to}. If the pawn takes back, ${O.s} ${O.v('get')} two pawns on the ${to[0]}-file.`,`The trade on ${to} gives ${O.o} doubled pawns on the ${to[0]}-file if the pawn takes back.`],[],[to],`give ${O.o} doubled pawns on the ${to[0]}-file`);
   if(M0>=2&&(c.efter?.cp??0)>=100&&ater.length)L('bytled',78,byter?[`${byter[0]} ${M.ar} ahead, so that suits ${M.o} fine.`]:[`${M.S} ${M.v('trade')} on ${to}. Good for the side that's ahead.`,`The trade on ${to} suits ${M.o}. ${M.ar} ahead.`]);
   L('byte',76,byter||(pj=='p'?[`The pawns are traded on ${to}.`,`${M.S} ${M.v('trade')} pawn for pawn on ${to}.`,`The pawn takes on ${to} and opens the ${S[c.f][0]}-file.`].slice(0,linje(B,F(c.f),jag)?3:2):[`${M.S} ${M.v('trade')} ${BEST[pj]} for ${mal}.`,`${E} is traded for ${BEST[fang]} on ${to}.`,`Even trade on ${to}, ${NAMN[pj]} for ${NAMN[fang]}.`]))}
@@ -405,14 +405,16 @@ const LOS=new Set(['hot','jagar','kvar','schackhot','bindning','fianchetto','for
 const ENSAM=new Set(['evig','tvingat','matt','mattom','mattmot','patt','remi','igen','slappermatt','missmatt','rockadbort','slapper','matthot']),SLAG=new Set(['slag','gratis','vinner','tillbaka','byte','rockadbort','dubbel','bytled','forsvarare','briljant','gaffel','promo','matt','mattom','tvingat','remi','schackur','igen']);
 // A whole sentence never comes twice in the same game: if the second sentence has been said it is dropped, if it is the first one something else is picked.
 export const delaMen=t=>t.split(/(?<=[.!?]) (?=[A-Z])/);
+// The same, but an exclamation ("Fork!", "Check!") belongs with the sentence after it.
+const hela=t=>delaMen(t).reduce((u,m)=>(u.length&&/^\S+!$/.test(u.at(-1))?u[u.length-1]+=' '+m:u.push(m),u),[]);
 const borjan=m=>m.match(/^(The \S+|Your opponent|\S+)/)?.[0];
 // c = the state when the text is about a good move: then a capture and a check have to be mentioned, and a second sentence may be added.
-export function valj(skal,anv,{max=110,forst='',ensam=false,c=null}={}){const antal=t=>anv.get(norm(t))||0,sagd=m=>m.length>9&&anv.has('='+m),minns=t=>{anv.set(norm(t),antal(t)+1);for(const m of delaMen(t))anv.set('='+m,1)};
+export function valj(skal,anv,{max=110,forst='',ensam=false,c=null,tva=c?80:110}={}){const antal=t=>anv.get(norm(t))||0,sagd=m=>m.length>9&&anv.has('='+m),minns=t=>{anv.set(norm(t),antal(t)+1);for(const m of delaMen(t))anv.set('='+m,1)};
  let S_=skal.slice().sort((a,b)=>b.v-a.v);if(c?.fang){const s=S_.filter(s=>SLAG.has(s.k)||s.k=='reserv');if(s.length)S_=s.concat(S_.filter(x=>!s.includes(x)))}
  const alla=skal.slice().sort((a,b)=>b.v-a.v),kort=t=>{const d=delaMen(t);if(sagd(d[0]))return null;return d.filter((m,i)=>!i||!sagd(m)).join(' ')},
   // the check is always mentioned
-  full=t=>(forst+(c?.sch&&!c.slut&&!/check|attacks both the king/i.test(t)?'Check! ':'')+t).trim(),ryms=t=>full(t).length<=max;
- const av=s=>s.T.map(t=>t&&kort(t)).filter(t=>t&&t.length>9).flatMap(t=>ryms(t)?[t]:ryms(delaMen(t)[0])?[delaMen(t)[0]]:[]).map(t=>({t,n:antal(t)+(s.T.includes(t)?0:.5)})).sort((a,b)=>a.n-b.n);
+  full=t=>(forst+(c?.sch&&!c.slut&&!/check|attacks both the king/i.test(t)?'Check! ':'')+t).trim(),ryms=t=>{const f=full(t);return f.length<=(hela(f).length>1?tva:max)};
+ const av=s=>s.T.map(t=>t&&kort(t)).filter(t=>t&&t.length>9).flatMap(t=>ryms(t)?[t]:ryms(hela(t)[0])?[hela(t)[0]]:[]).map(t=>({t,n:antal(t)+(s.T.includes(t)?0:.5)})).sort((a,b)=>a.n-b.n);
  // The most important thing must not be cut because of what comes before it.
  const topp=forst&&S_.find(s=>s.T.some(t=>kort(t)==t&&antal(t)<2));if(topp?.v>=84&&!topp.T.some(t=>kort(t)==t&&ryms(t)))forst='';
  let val=null,bast=99;for(const s of S_){const T=av(s);if(!T[0])continue;if(T[0].n<(s.k=='schackur'?5:2)){val={s,T};break}if(T[0].n<bast){bast=T[0].n;val={s,T}}}

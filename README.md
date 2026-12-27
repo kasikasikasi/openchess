@@ -34,6 +34,7 @@ Open <http://localhost:4000> and type your chess.com username. That's it. Your l
 | Review any game you paste in | ✓ | ✓ | ✓ |
 | Your games reviewed on their own | | ✓ | ✓ |
 | Statistics from every game you have played | | ✓ | ✓ |
+| Try your own moves in a review, and the engine plays back | ✓ | ✓ | ✓ |
 | Ask the coach about any move | | | ✓ |
 
 <table>

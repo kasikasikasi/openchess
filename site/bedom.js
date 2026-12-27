@@ -93,7 +93,7 @@ export function bygg(inn){
  const av=f=>P.filter(p=>p.farg==f),prec=f=>precision(av(f).filter(p=>p.ptapp!=null&&p.kat!='bok').map(p=>p.ptapp))??(av(f).some(p=>p.kat=='bok'||p.kat=='tvingat')&&!av(f).some(p=>p.ptapp==null&&p.kat=='bra')?100:null),antal=f=>Object.fromEntries(ORDNING.map(k=>[k,av(f).filter(p=>p.kat==k).length]));
  // facit is chess.com's own accuracy, when the game has been reviewed there. Then that is what counts.
  const F=inn.facit,pr=F?.w!=null&&F?.b!=null?{w:F.w,b:F.b}:{w:prec('w'),b:prec('b')},ut={drag:P.map((p,i)=>({i,san:p.m.san,lan:p.lan,farg:p.farg,fen:p.fen,fore:p.fore0,kat:p.kat,tapp:Math.round(p.tapp*1000)/10,varde:p.varde,text:p.text,prat:p.prat||null,rubrik:`${svensk(p.m.san)} ${KAT[p.kat].mening}`,pilar:p.pilar,rutor:p.rutor,bast:p.bast,klocka:klockor?.[i]??null,vikt:vikt(p)})),
-  precision:pr,partirating:{w:partirating(av('w'),pr.w,rating?.w),b:partirating(av('b'),pr.b,rating?.b)},antal:{w:antal('w'),b:antal('b')},delar:delar(P),oppning:svenskOppning(oppning),berattelse:(b=>[b,...mer(P,me,vant!=null&&b.includes(`on move ${Math.floor(vant/2)+1}`)?vant:null,vant)].filter(Boolean).join(' '))(berattelse(P,{me,resultat,slut})),viktiga:[]};
+  precision:pr,partirating:{w:partirating(av('w'),pr.w,rating?.w),b:partirating(av('b'),pr.b,rating?.b)},antal:{w:antal('w'),b:antal('b')},delar:delar(P),oppning:svenskOppning(oppning),berattelse:[berattelse(P,{me,resultat,slut}),...mer(P,me,vant)].filter(Boolean).join(' '),viktiga:[]};
  // vanor: what the player's heavy mistakes came from, {key: count}. The tip in the list and the profile use them.
  ut.vanor={};if(me)for(const p of P)if(p.farg==me&&['misstag','miss','blunder'].includes(p.kat)){const k=grund(p.nycklar?.[0]);if(k)ut.vanor[k]=(ut.vanor[k]||0)+1}
  ut.viktiga=ut.drag.filter(d=>d.vikt>=.3&&(!me||d.farg==me||d.vikt>=.5)).sort((a,b)=>b.vikt-a.vikt).slice(0,12).map(d=>d.i).sort((a,b)=>a-b);
@@ -115,7 +115,7 @@ function texter(P,me){const anv=new Map,anvB=new Map,ev=evigSchack(P);
   else{const skal=[...bra(c),...reserv(c),...(p.kat=='bok'||p.kat=='tvingat'||p.kat=='briljant'?[]:slapper(c,s))];let forst='';
    if(p.kat=='briljant'){const med=P[i+1],rader=[...p.svarLinjer.map(l=>l.pv)].filter(l=>l?.[0]?.slice(2,4)==p.m.to),tog=med&&med.m.to==p.m.to&&P[i+2]?[med.lan,...(P[i+2].L.pv||[])]:null;skal.push(...offret(c,rader.find(l=>l[1])||tog))}
    if(p.kat=='stark'||p.kat=='klurig'){const holl=p.alt&&poang(p.alt,p.k)<.4&&poang(p.efter,p.k)>=.42,f=(p.kat=='klurig'?KNEPIG:holl?[...HOLL,...ENDA]:ENDA).find(x=>!anv.has('='+x));if(f&&!p.slut){anv.set('='+f,1);forst=f+' '}}
-   v=valj(skal,anv,{forst,ensam:!!p.heter,c});if(p.heter){const t=` This opening is the ${p.heter}.`;if(v.text.length+t.length<=110)v.text+=t}}
+   v=valj(skal,anv,{forst,ensam:!!p.heter,c});if(p.heter){const t=` This opening is the ${p.heter}.`;const f=v.text.split(/(?<=[.!?]) (?=[A-Z])/)[0];if(v.text.length+t.length<=80)v.text+=t;else if(f.length+t.length<=100)v.text=f+t}}
   p.text=v.text;p.pilar=v.pilar;p.rutor=v.rutor;p.nycklar=v.nycklar;p.under=v.under;p.tar=b?.fang?{t:b.fang,s:b.fr}:null;p.mister=s?.fang?{t:s.fang,s:s.fr}:null;p.gaffel=b?RUTA[b.t]:null;
   // The best move, which the coach shows when you press Best.
   if(p.b||!b)p.bast={lan:p.lan,san:p.m.san,pv:p.L.pv||[],text:p.text,pilar:p.pilar,rutor:p.rutor,varde:{cp:p.L.cp,mate:p.L.mate??null}};
@@ -145,13 +145,8 @@ function vandpunkt(P,resultat){const vinst=resultat=='1-0'?'w':resultat=='0-1'?'
  const E=P.map(p=>poang(sett(p.varde,vinst),.0036));let i=n-1;while(i>0&&E[i-1]>=.68)i--;return DALIGA.includes(P[i].kat)&&P[i].farg!=vinst?i:null}
 // "the bishop to g4" in the past tense after the one who moved: "played the bishop to g4", "took on e4 with the knight", "castled kingside".
 const dat=o=>{const m=o.match(/^(the \S+) takes on (\S+)(.*)$/);return m?`took on ${m[2]} with ${m[1]}`:/^castling/.test(o)?`castled ${o.split(' ')[1]}`:`played ${o}`};
-// Sentences two and three: the move to remember and what it cost, and what to take with you from the move that decided it.
-function mer(P,me,vant,avg){if(!me)return[];const u=[],tog=p=>iOrd(p.c.T,p.lan,p.c.A.ep).replace(/^(the \S+) takes on (\S+)/,'taking on $2 with $1'),mina=P.filter(p=>p.farg==me),nr=p=>Math.floor(p.i/2)+1,fint=mina.find(p=>p.kat=='briljant'),dyr=mina.filter(p=>['misstag','miss','blunder'].includes(p.kat)&&p.tapp>=.12&&p.i!==vant).sort((a,b)=>b.tapp-a.tapp)[0],stark=mina.find(p=>p.kat=='stark');
- const kost=p=>{const k=p.nycklar?.[0];return p.slut=='patt'?'':k=='missat'&&p.under=='slag'&&p.tar&&p.tar.t!='p'?` instead of taking ${BEST[p.tar.t]} on ${RUTA[p.tar.s]}`:k=='missmatt'?`, when there was mate in ${tal(p.fore.mate)}`:k=='hanger'&&p.mister&&p.mister.t!='p'?`, which cost ${BEST[p.mister.t]}`:k=='slappermatt'?', which let the mate in':k=='svar_gaffel'?', right into a fork':k=='missat'&&p.under=='gaffel'&&p.gaffel?` instead of the fork on ${p.gaffel}`:''};
- if(fint)u.push(`Your finest moment was the sacrifice on move ${nr(fint)}, ${tog(fint)}.`);
- else if(dyr)u.push(`${vant!=null?'The costliest one besides that':'The costliest one'} was move ${nr(dyr)}, ${tog(dyr)}${kost(dyr)}.`);
- else if(stark)u.push(`The best one was move ${nr(stark)}, ${tog(stark)}. Nothing else there was really good.`);
- u.push(lardom(P,me,avg));return u}
+// Sentence two: the finest thing the player did, and what to take along from the move that decided it. Short, the rest shows in the graph and on the end card.
+function mer(P,me,avg){if(!me)return[];const fint=P.find(p=>p.farg==me&&p.kat=='briljant');return[fint?`Nice sacrifice on move ${Math.floor(fint.i/2)+1}.`:'',lardom(P,me,avg)]}
 // One sentence about how the game went, from the curve. Seen from the player, otherwise from the winner (White in a draw).
 export function berattelse(P,{me=null,resultat='*',slut=''}){const vinst=resultat=='1-0'?'w':resultat=='0-1'?'b':null,jag=me||vinst||'w',J=me?'You':jag=='w'?'White':'Black',j=me?'you':J,W=me?'were':'was',ar=me?"you're":J+' is',x=me?'your opponent':jag=='w'?'Black':'White',X=x[0].toUpperCase()+x.slice(1),xs=x+"'s";
  const n=P.length,drag=Math.ceil(n/2),moves=drag==1?'one move':drag+' moves';if(!n)return'No moves were played.';
@@ -167,14 +162,14 @@ export function berattelse(P,{me=null,resultat='*',slut=''}){const vinst=resulta
  if(remi){
   if(hur=='patt')return innan>.82?'A winning position that turned into stalemate.':innan<.18?`${J} ${W} losing but saved a draw with stalemate.`:'It ended in stalemate, in a position where both sides had chances.';
   const ev=evigSchack(P);if(ev&&ev.i>8){const f=E.slice(Math.max(0,ev.i-12),ev.i-1);if(ev.av==jag&&Math.min(...f)<.3)return`${J} ${W} behind but saved a draw with perpetual check from move ${nr(ev.i)}.`;if(ev.av!=jag&&Math.max(...f)>.7)return`${J} ${W} better, but ${x} saved a draw with perpetual check from move ${nr(ev.i)}.`;return`A draw by perpetual check from move ${nr(ev.i)}.`}
-  if(hur=='upprepning')return e>.75?`${J} ${W} better, but the same position came up three times and it was a draw.`:e<.25?`${J} ${W} worse and saved a draw by repeating the position.`:'Even at the end, and the same position came up three times. A draw.';
-  if(hur=='tidremi')return e>.75?`${J} ${W} winning, but time ran out and it was a draw.`:'Time ran out, but there were too few pieces left for mate. A draw.';
-  if(hur=='material')return mx>.85?`${J} had a winning position, but in the end there were too few pieces left for mate.`:mn<.15?`${J} ${W} losing but traded down until nobody could give mate.`:'The pieces came off until nobody could give mate.';
+  if(hur=='upprepning')return e>.75?`${J} ${W} better, but it was a draw by repetition.`:e<.25?`${J} ${W} worse and saved a draw by repeating the position.`:'Even at the end, and a draw by repetition.';
+  if(hur=='tidremi')return e>.75?`${J} ${W} winning, but time ran out and it was a draw.`:'Time ran out, but nobody could give mate.';
+  if(hur=='material')return mx>.85?`${J} ${W} winning, but had too few pieces left for mate.`:mn<.15?`${J} ${W} losing but traded down until nobody could give mate.`:'The pieces came off until nobody could give mate.';
   if(hur=='femtio')return'Fifty moves without a capture or a pawn move, and that makes it a draw.';
   if(hur=='overens')return e>.75?`${me?'You both':'They'} agreed to a draw, even though ${j} ${W} better.`:e<.25?`A draw by agreement, in a position where ${j} ${W} worse.`:'An even finish, and both sides settled for a draw.';
   return mx>.85&&mn<.15?'Both sides were winning at some point, but it ended in a draw.':mx>.85?`${J} ${W} winning but it ended in a draw.`:mn<.15?`${J} ${W} losing but saved a draw.`:jamnt?'Even all the way, and a draw in the end.':'A game that ended in a draw.'}
  if(vann){
-  if(hur=='lamnade')return drag<=10?`${X} left the game after ${moves}.`:e<.35?`${J} ${W} worse, but ${x} left the game.`:fel&&av>=6?`${tills} ${x} ${ord} on move ${nr(av)}. In the end ${x} left the game.`:`${X} left the game, and ${j} got the win.`;
+  if(hur=='lamnade')return drag<=10?`${X} left the game after ${moves}.`:e<.35?`${J} ${W} worse, but ${x} left the game.`:fel&&av>=6?`${tills} ${x} ${ord} on move ${nr(av)}.`:`${X} left the game, and ${j} got the win.`;
   if(hur=='tid')return e>.8?`${J} ${W} winning when ${xs} time ran out.`:e<.3?`${J} ${W} worse, but ${xs} time ran out first.`:`It was still even when ${xs} time ran out.`;
   if(hur=='uppgivet'&&e<.3)return`${X} resigned, even though ${j} ${W} worse.`;
   if(hur=='uppgivet'&&e<.65)return`${X} resigned in a position that was still fairly even.`;
@@ -182,17 +177,17 @@ export function berattelse(P,{me=null,resultat='*',slut=''}){const vinst=resulta
   if(matt&&drag<=12)return`A quick win. ${J} gave mate on move ${drag}.`;
   if(mn<.18)return`${J} ${W} losing but turned it around${s}.`;
   if(byten>=2)return`The lead changed hands ${ganger}, but ${j} had it last${s}.`;
-  if(fel&&av>=6)return`${tills} ${x} ${ord} on move ${nr(av)}. ${matt?`Then ${j} gave mate`:hur=='uppgivet'?`Then ${x} resigned`:`After that ${j} kept the lead`}.`;
+  if(fel&&av>=6)return`${tills} ${x} ${ord} on move ${nr(av)}.`;
   return av<20?`${J} took the lead early, never let it go${s[0]==','?s:','+s}.`:`${J} took the lead on move ${nr(av)}${s}.`}
  if(hur=='lamnade')return e>.65?`${J} ${W} better but left the game.`:`${J} left the game after ${moves}.`;
- if(hur=='tid')return e>.8?`${J} ${W} winning, but time ran out.`:e<.25&&under?`${J} ${W} behind when time ran out, but had ${ch}, ${chNr}.`:e<.25&&fel&&av>=6&&E[av-1]>=.7?(E[av-3]>=.7?`${J} ${W} winning until ${j} ${ord} on move ${nr(av)}, and then time ran out.`:`${J} had a chance on move ${nr(av)}, but ${W} behind when time ran out.`):e<.25?`${J} ${W} already behind when time ran out.`:mx>.88?`${J} had the win for a while, then it evened out and time ran out.`:'It was still even when time ran out.';
+ if(hur=='tid')return e>.8?`${J} ${W} winning, but time ran out.`:e<.25&&under?`${J} ${W} behind, but had ${ch} ${chNr}.`:e<.25&&fel&&av>=6&&E[av-1]>=.7?(E[av-3]>=.7?`${J} ${W} winning until ${j} ${ord} on move ${nr(av)}.`:`${J} ${W} behind, but had a chance on move ${nr(av)}.`):e<.25?`${J} ${W} already behind when time ran out.`:mx>.88?`${J} had the win for a while, but time ran out.`:'It was still even when time ran out.';
  if(hur=='uppgivet'&&e>.4)return`${J} resigned, but the position wasn't lost.`;
  const s=matt?' and got mated':hur=='uppgivet'?' and resigned':' and lost';
  if(matt&&drag<=12)return`A short game. ${J} got mated on move ${drag}.`;
- if(under)return`${J} ${W} behind most of the time, but got ${ch} ${chNr}.`;
+ if(under)return`${J} ${W} behind, but got ${ch} ${chNr}.`;
  if(mx>.88)return`${J} had a winning position but let it slip${s}.`;
  if(byten>=2)return`The lead changed hands ${ganger}, but ${x} had it last.`;
- if(fel&&av>=6)return`${tills} ${j} ${ord} on move ${nr(av)}. After that ${matt?'it ended in mate':hur=='uppgivet'?`${j} resigned`:`${x} kept the lead`}.`;
+ if(fel&&av>=6)return`${tills} ${j} ${ord} on move ${nr(av)}.`;
  return av<20?`${X} took the lead early, and ${j} never caught up.`:`${X} took the lead on move ${nr(av)}, and that was enough.`}
 
 /* ---------- the name of the opening ---------- */

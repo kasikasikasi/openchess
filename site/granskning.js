@@ -8,7 +8,6 @@ import {ansikte} from './coach.js';
 import {ik,figur} from './ikoner.js';
 import {saga,tyst,forbered} from './rost.js';
 import {spela as lat,draget} from './ljud.js';
-import {brist,varfor} from './varfor.js';
 import {parti,harParti,stilmall} from './partier.js';
 import * as E from './engine.js';
 import {glidByt} from './glid.js';
@@ -90,15 +89,15 @@ ${G.oppning?`<hr><p class="gr-opp">${marke('bok',25)}<span>${esc(G.oppning)}</sp
   // Dragging the list scrubs the game: the move in the middle shows right away. When the list stops it settles, and the coach talks.
   let spolar=false,spolat=false,finger=false,still=0;const knp=[...rulle.querySelectorAll('[data-i]')],stannat=()=>{clearTimeout(still);still=setTimeout(()=>{if(finger||dod)return;const s=spolat;spolar=spolat=false;if(s)ga(i)},130)};
   rulle.addEventListener('touchstart',()=>{finger=true},{passive:true});rulle.addEventListener('touchmove',()=>{spolar=true},{passive:true});for(const n of['touchend','touchcancel'])rulle.addEventListener(n,()=>{finger=false;if(spolar)stannat()},{passive:true});rulle.addEventListener('wheel',()=>{spolar=true;stannat()},{passive:true});
-  rulle.addEventListener('scroll',()=>{if(!spolar||lage=='gor')return;const m=rulle.scrollLeft+rulle.clientWidth/2;let j=0,a=1e9;knp.forEach((b,k)=>{const d=Math.abs(b.offsetLeft+b.offsetWidth/2-m);if(d<a){a=d;j=k}});if(j!=i){spolat=true;ga(j,{spola:true})}stannat()},{passive:true});
+  rulle.addEventListener('scroll',()=>{if(!spolar||lage=='gor'||lage=='testa')return;const m=rulle.scrollLeft+rulle.clientWidth/2;let j=0,a=1e9;knp.forEach((b,k)=>{const d=Math.abs(b.offsetLeft+b.offsetWidth/2-m);if(d<a){a=d;j=k}});if(j!=i){spolat=true;ga(j,{spola:true})}stannat()},{passive:true});
 
   /* ---- one move ---- */
   const min=d=>{const jag=d.farg==me;return{briljant:'wow',stark:'stolt',klurig:jag?'stolt':'tanker',bast:jag?'glad':'lugn',utmarkt:jag?'glad':'lugn',slarvigt:jag?'tanker':'lugn',misstag:jag?'tanker':'oj',miss:jag?'tanker':'oj',blunder:jag?'aj':'oj'}[d.kat]||'lugn'};
-  const satt=(d,forbi)=>o.satt(d.fen,{last:sist(d.i),badge:{s:d.lan.slice(2,4),k:d.kat,dold:forbi},pilar:forbi?[]:d.pilar,rutor:forbi?[]:d.rutor});
+  const tur_=fen=>fen.split(' ')[1],satt=(d,forbi)=>(har=vag(d.i+1),o.satt)(d.fen,{can:forbi?null:tur_(d.fen),last:sist(d.i),badge:{s:d.lan.slice(2,4),k:d.kat,dold:forbi},pilar:forbi?[]:d.pilar,rutor:forbi?[]:d.rutor});
   // Brilliant and great: the grade fades in at the center of the square, stays, then slides out to the corner.
   const blixt=d=>{const b=o.q('.board');b.querySelector('.gr-blixt')?.remove();if(!['briljant','stark'].includes(d.kat))return;const s=d.lan.slice(2,4),f='abcdefgh'.indexOf(s[0]),r=+s[1]-1,x=(o.flip?7-f:f)*12.5,y=(o.flip?r:7-r)*12.5,e=document.createElement('span');e.className='gr-blixt';e.style.cssText=`--c:${FARG[d.kat]};left:${x}%;top:${y}%;--dx:${(Math.min(x+11.3,96.6)-x-6.25)*8}%;--dy:${(Math.max(y+1.2,3.4)-y-6.25)*8}%`;e.innerHTML=`<i>${marke(d.kat,40)}</i><b class="${y<1?'ned ':''}${x<1?'v':x>87?'h':''}">${ORDET[d.kat]}</b>`;e.firstChild.onanimationend=()=>e.remove();b.append(e)};
   // forbi: the move is passed on the way to the next stop. spola: the finger is dragging the list.
-  function ga(j,{tyst:utan=false,forbi=false,spola=false}={}){j=clamp(j,0,D.length-1);const forr=i,ny=j!=forr,d=D[j];i=j;o.vems=d.farg;lage='drag';tur++;o.onDrag=null;sc.classList.remove('gor');sc.classList.toggle('fram',forbi);
+  function ga(j,{tyst:utan=false,forbi=false,spola=false}={}){j=clamp(j,0,D.length-1);const forr=i,ny=j!=forr,d=D[j];i=j;o.vems=d.farg;lage='drag';tur++;o.onDrag=forbi||spola?null:provaHar;sc.classList.remove('gor');under.querySelector('.gr-serie').hidden=true;under.querySelector('.gr-dragrad').hidden=false;sc.classList.toggle('fram',forbi);
    // Long jumps: the position before the move is set up right away, then the move itself is made.
    if(ny&&Math.abs(j-forr)>1||forr<0){const bd=o.q('.board');bd.classList.add('stilla');o.satt(d.fore,{last:sist(j-1)});bd.offsetWidth;bd.classList.remove('stilla')}
    satt(d,forbi);if(forbi||spola)o.q('.gr-blixt')?.remove();else if(ny)blixt(d);if(ny&&!utan)draget({san:d.san,captured:/x/.test(d.san)},d.farg!=me);o.stapel(d.varde);
@@ -122,7 +121,7 @@ ${G.oppning?`<hr><p class="gr-opp">${marke('bok',25)}<span>${esc(G.oppning)}</sp
   const tipset=d=>d.farg==me?harBast(d)?d:null:D[d.i+1]?.bast?.lan?D[d.i+1]:null;
   function knappar(){const d=D[i],a=[];if(d.farg==me&&FEL.includes(d.kat))a.push({ikon:'omigen',namn:'Retry',gor:()=>gorOm(i)});
    const visas=lage=='visa'||lage=='visaBast';a.push({ikon:'visa',namn:visas?'Hide':'Show',pa:visas,av:!visas&&(lage=='bast'?linje(d.bast.pv).length<2:d.kat=='bok'||!efterDraget(d).length),gor:()=>lage=='visa'?ater():lage=='visaBast'?bast(true):visaRad(lage=='bast')},
-    {ikon:'bast',namn:'Best',av:lage=='bast'||lage=='visaBast'||!harBast(d),gor:()=>bast()});if(!a.some(k=>k.ikon=='omigen'))a.push({ikon:'tips',namn:'Hint',pa:lage=='tips',av:!tipset(d),gor:()=>lage=='tips'?ater():tips()});
+    harBast(d)&&lage!='bast'&&lage!='visaBast'?{ikon:'bast',namn:'Best',gor:()=>bast()}:{ikon:'testa',namn:'Try',gor:()=>testaHar()});if(!a.some(k=>k.ikon=='omigen'))a.push({ikon:'tips',namn:'Hint',pa:lage=='tips',av:!tipset(d),gor:()=>lage=='tips'?ater():tips()});
    o.knappar(a,lage=='drag'?{namn:'Next',gor:nasta}:{namn:'Continue',gor:ater})}
 
   /* ---- the best move ---- */
@@ -133,7 +132,7 @@ ${G.oppning?`<hr><p class="gr-opp">${marke('bok',25)}<span>${esc(G.oppning)}</sp
     await wait(110)}
    // the meter and the bubble change together, and the move comes right after
    if(!lever())return;coach({min:'lugn',k:'bast',rub:`${sv(m.san)} is best`,varde:b.varde,text:b.text},direkt?undefined:b.text||'');o.stapel(b.varde);if(!direkt){await wait(370);if(!lever())return;draget(m)}
-   o.satt(m.after,{last:L,badge:{s:m.to,k:'bast'},pilar:b.pilar||[]})}
+   har=vag(i,[b.lan]);o.satt(m.after,{can:tur_(m.after),last:L,badge:{s:m.to,k:'bast'},pilar:b.pilar||[]})}
 
   /* ---- play out how it would have gone ---- */
   // The bubble keeps its text and grows by a line where the moves light up one at a time.
@@ -141,33 +140,67 @@ ${G.oppning?`<hr><p class="gr-opp">${marke('bok',25)}<span>${esc(G.oppning)}</sp
    const rad=document.createElement('div'),b=o.q('.bubbla');rad.className='rad gr-linje';rad.innerHTML=L.map((m,k)=>`<span data-k="${k}">${m.color=='w'||!k?`${+m.before.split(' ')[5]}${m.color=='w'?'.':'…'} `:''}${figur(sv(m.san),m.color)}</span>`).join('');knappar();
    b.querySelector('.mer')?.remove();b.querySelector('.gr-linje')?.remove();b.append(rad);if(!lagom(b)){rad.classList.add('en');if(!lagom(b)){b.querySelector('p')?.remove();lagom(b)}}
    if(franBast){o.satt(d.bast.lan&&L[0].after,{last:[L[0].from,L[0].to]})}else o.satt(d.fen,{last:sist(i)});
-   for(const[k,m]of L.entries()){if(!(franBast&&!k)){await wait(k>(franBast?1:0)?820:200);if(dod||t!=tur)return;draget(m);o.satt(m.after,{last:[m.from,m.to]})}o.q('.gr-linje .pa')?.classList.remove('pa');const n=o.q(`.gr-linje [data-k="${k}"]`);n?.classList.add('pa');if(n&&rad.classList.contains('en'))rad.scrollTo({left:n.offsetLeft-rad.offsetLeft-(rad.clientWidth-n.offsetWidth)/2,behavior:'smooth'})}}
+   har=vag(franBast?i:i+1,L.map(m=>m.lan));for(const[k,m]of L.entries()){if(!(franBast&&!k)){await wait(k>(franBast?1:0)?820:200);if(dod||t!=tur)return;draget(m);o.satt(m.after,{can:k==L.length-1?tur_(m.after):null,last:[m.from,m.to]})}o.q('.gr-linje .pa')?.classList.remove('pa');const n=o.q(`.gr-linje [data-k="${k}"]`);n?.classList.add('pa');if(n&&rad.classList.contains('en'))rad.scrollTo({left:n.offsetLeft-rad.offsetLeft-(rad.clientWidth-n.offsetWidth)/2,behavior:'smooth'})}}
 
   /* ---- the hint ---- */
   function tips(){const d=tipset(D[i]);tur++;lage='tips';const u=d.bast.lan,s=u.slice(0,2),p=new Chess(d.fore).get(s),san=d.bast.san||'',mer=san.includes('#')?' It\'s mate in one.':san.includes('+')?' Start with the checks.':san.includes('x')?' There\'s something to take.':'';knappar();
-   o.satt(d.fore,{last:sist(d.i-1),rutor:[s]});o.stapel(vardeFore(d.i));const text=`Look at ${DEN[p.type]} on ${s}.${mer}`;coach({min:'tanker',farg:me,rub:me=='w'?'White to move':'Black to move',text},text)}
+   har=vag(d.i);o.satt(d.fore,{can:tur_(d.fore),last:sist(d.i-1),rutor:[s]});o.stapel(vardeFore(d.i));const text=`Look at ${DEN[p.type]} on ${s}.${mer}`;coach({min:'tanker',farg:me,rub:me=='w'?'White to move':'Black to move',text},text)}
+
+  /* ================= try it yourself ================= */
+  // The player moves whatever they like, anywhere in the game. The engine answers with its best move, and it goes on until they go back.
+  const djupt=new Map,rakna=fen=>{if(!djupt.has(fen))djupt.set(fen,E.go(fen,{depth:14}).then(r=>r?.lines?.length?r.lines:(djupt.delete(fen),null)));return djupt.get(fen)};
+  // The path to the position on the board: the first n moves of the game and what was played after them, with the engine's value before each move.
+  const vag=(n,L=[])=>({n,drag:[...D.slice(0,n).map(d=>d.lan),...L],varden:[...(P.varden||[]).slice(0,n),...L.map((u,k)=>[{...(P.varden?.[n]?.[0]||{cp:0,mate:null}),pv:L.slice(k)}])]});
+  let har=null;const slutPa=fen=>{const c=new Chess(fen);return c.isCheckmate()?'matt':c.isStalemate()?'patt':c.isDraw()?'remi':''};
+  // The same review the game got, on a move the player tries: {e: the move with grade, text and arrows, svar: the best reply}.
+  async function doma(v,fen,u){const m=new Chess(fen).move(mv(u)),n=v.drag.length,ren=n==v.n&&P.varden?.[n]?.[0],samma=ren&&D[n]?.lan==u,bast=ren?.pv?.[0]==u;
+   // What the server already worked out in depth wins. Otherwise the phone looks equally deep before and after the move, so the difference can be trusted.
+   const[A,B]=samma||bast?[P.varden[n],samma?P.varden[n+1]:[{...ren,pv:ren.pv.slice(1)}]]:await Promise.all([rakna(fen),rakna(m.after)]);if(!A?.[0]||!B?.[0])return null;
+   const{bygg}=await import('./bedom.js'),pv=B[0].pv||[],svar=pv[0]?new Chess(m.after).move(mv(pv[0])):null,g=await bygg({fen0:D[0].fore,drag:[...v.drag,u,...pv.slice(0,1)],varden:[...v.varden,A,B,...(svar?[[{...B[0],pv:pv.slice(1)}]]:[])],rating:P.rating,me});
+   return{e:g.drag[n],svar,varde:{cp:B[0].cp,mate:B[0].mate},vidare:{n:v.n,drag:[...v.drag,u,...pv.slice(0,1)],varden:[...v.varden,A,B]}}}
+  const provaHar=u=>testa(o.sist[0],har,{u,last:o.sist[1].last}),testaHar=()=>{const d=D[i];if(d.farg!=me&&i&&slutPa(d.fen))testa(D[i-1].fore,vag(i-1),{last:sist(i-2)});else d.farg==me?testa(d.fore,vag(i),{last:sist(i-1)}):testa(d.fen,vag(i+1),{last:sist(i)})};
+  // v: the path here. H: what has been played so far. u: the move just made (sagt: the coach has already talked about it). bak: where Back leads.
+  async function testa(fen,v,{u=null,last=null,H=[],bak=ater,sagt=false}={}){lage='testa';let t=++tur;const han=tur_(fen),jag=han==me,lever=()=>!dod&&t==tur,rad=o.q('.gr-serie');prata('');sc.classList.add('gor');o.q('.gr-blixt')?.remove();o.q('.gr-dragrad').hidden=true;rad.hidden=false;H=[...H];
+   const lista=()=>{const L=H.flatMap(h=>[[h.m,h.kat],[h.svar]]).filter(x=>x[0]);rad.innerHTML=`<div class="gr-drag gr-testat">${L.map(([m,kat],k)=>`${m.color=='w'||!k?`<span>${+m.before.split(' ')[5]}${m.color=='w'?'.':'…'}</span>`:''}<em class="${k==L.length-1?'pa ':''}${SYNS.includes(kat)?'m':''}" style="--c:${FARG[kat]||''}">${SYNS.includes(kat)?marke(kat,17):''}<b>${figur(esc(sv(m.san)),m.color)}</b></em>`).join('')}</div>`;rad.firstChild.scrollLeft=1e5};
+   const kn=av=>o.knappar([{ikon:'omigen',namn:'Undo',av:!H.length,gor:angra},{ikon:'bast',namn:'Best',av:!!av,gor:visaBast}],{namn:'Back',gor:()=>{tur++;tyst();bak()}});
+   const dags=(x={})=>{o.onDrag=drag;o.satt(fen,{can:han,last,...x});lista();kn()},fraga=text=>coach({min:'tanker',farg:han,rub:han=='w'?'White to move':'Black to move',text},text);
+   // The number in the meter for the position on the board.
+   const mata=async()=>{const t2=tur,A=v.n==v.drag.length&&P.varden?.[v.n]||await rakna(fen);if(!dod&&t2==tur&&A?.[0])o.stapel(A[0])};
+   const angra=()=>{t=++tur;({fen,last,v}=H.pop());dags();fraga('Try something else.');mata()};
+   const visaBast=async()=>{t=++tur;kn(true);const A=v.n==v.drag.length&&P.varden?.[v.n]||await rakna(fen),b=A?.[0]?.pv?.[0];const r=lever()&&b&&await doma(v,fen,b);if(!lever())return;kn();if(!r)return;o.satt(fen,{can:han,last,pilar:[b.slice(0,4)+'+']});coach({min:'lugn',k:'bast',rub:`${sv(r.e.san)} is best`,varde:A[0],text:r.e.text},r.e.text);o.stapel(A[0])};
+   async function drag(u){t=++tur;o.onDrag=null;prata('');const m=new Chess(fen).move(mv(u)),L=[m.from,m.to];H.push({fen,last,v,m});draget(m);o.satt(m.after,{last:L});lista();kn(true);
+    const klart=slutPa(m.after);if(klart){const matt=klart=='matt',k=matt?'bast':'slarvigt',text=matt?jag?'Mate. That would have won it.':'Mate. It could have ended like that.':klart=='patt'?'Stalemate. That makes it a draw.':'That makes it a draw.';o.stapel(matt?{cp:han=='w'?9999:-9999,mate:0}:{cp:0,mate:null});o.satt(m.after,{last:L,badge:{s:m.to,k}});if(matt)lat('ratt');return coach({min:matt?'stolt':'tanker',k,rub:`${sv(m.san)} ${matt?'is best':'is a draw'}`,text},text)}
+    const r=await doma(v,fen,u);if(!lever())return;if(!r){H.pop();dags();return fraga('The engine didn\'t wake up. Move again.')}
+    const e=r.e,svar=r.svar;H.at(-1).kat=e.kat;lista();o.stapel(r.varde);o.satt(m.after,{last:L,badge:{s:m.to,k:e.kat},pilar:e.pilar,rutor:e.rutor});coach({min:min({...e,farg:han}),k:e.kat,rub:e.rubrik,varde:r.varde,text:e.text},sagt?undefined:e.text);
+    if(!svar)return dags();await wait(sagt?500:1300);sagt=false;if(!lever())return;draget(svar,true);H.at(-1).svar=svar;fen=svar.after;last=[svar.from,svar.to];v=r.vidare;
+    if(slutPa(fen)){o.satt(fen,{last});lista();return kn(true)}dags();mata()}
+   if(u)return drag(u);
+   dags();mata();fraga('Play anything you like, and I\'ll answer with the best move.')}
 
   /* ================= Retry ================= */
   // klar(hittade) is called when the player moves on. serie: {n, av} when the mistakes are taken one after another.
   function gorOm(j,{serie,klar}={}){const d=D[j],c0=new Chess(d.fore);i=j;lage='gor';let t=++tur,forsok=0,steg=0,hittat=false;valj(j-1,true);sc.classList.add('gor');const under=o.q('.gr-serie');
-   const dom=E.go(d.fore,{depth:14}),rub=me=='w'?'White to move':'Black to move',fraga=()=>{o.satt(d.fore,{can:me,last:sist(j-1),rutor:steg==1?[d.bast.lan.slice(0,2)]:[],pilar:steg>1?[d.bast.lan.slice(0,4)+'+']:[]});o.stapel(vardeFore(j));kn()},uppg=()=>{const text=`You played ${sv(d.san)} in the game. Find something better.`;coach({min:'tanker',farg:me,rub,text},text)};
+   rakna(d.fore);const rub=me=='w'?'White to move':'Black to move',fraga=()=>{lage='gor';o.onDrag=dra;o.satt(d.fore,{can:me,last:sist(j-1),rutor:steg==1?[d.bast.lan.slice(0,2)]:[],pilar:steg>1?[d.bast.lan.slice(0,4)+'+']:[]});o.stapel(vardeFore(j));kn()},uppg=()=>{const text=`You played ${sv(d.san)} in the game. Find something better.`;coach({min:'tanker',farg:me,rub,text},text)};
    const vidare=()=>klar?klar(hittat):ater(),forbi=()=>klar?klar(hittat):j+1<D.length?ga(j+1):slutet(),kn=()=>o.knappar([{ikon:'visa',namn:'Show',av:true},{ikon:'bast',namn:'Best',gor:()=>visaBast()},{ikon:'tips',namn:'Hint',av:steg>1,gor:()=>{steg++;const u=d.bast.lan,p=c0.get(u.slice(0,2)),text=steg==1?`It's ${DEN[p.type]} on ${u.slice(0,2)} that should move.`:`${sv(d.bast.san)}. Play it, and you'll see why.`;fraga();coach({min:'tanker',farg:me,rub:'Hint',text},text)}}],{namn:'Next',gor:forbi});
    const visaBast=()=>{const m=new Chess(d.fore).move(mv(d.bast.lan));o.onDrag=null;t=++tur;draget(m);o.stapel(d.bast.varde);o.satt(m.after,{last:[m.from,m.to],badge:{s:m.to,k:'bast'},pilar:d.bast.pilar||[]});coach({min:'lugn',k:'bast',rub:`${sv(m.san)} is best`,varde:d.bast.varde,text:d.bast.text},d.bast.text||'');efter()};
-   const efter=(igen)=>o.knappar(igen?[{ikon:'omigen',namn:'Again',gor:()=>{uppg();fraga()}},{ikon:'bast',namn:'Best',gor:visaBast}]:[],{namn:klar?'Next':'Continue',gor:vidare});
-   uppg();fraga();
-   o.onDrag=async u=>{if(lage!='gor')return;const t2=++tur,m=new Chess(d.fore).move(mv(u)),L=[m.from,m.to],min=()=>!dod&&t2==tur;draget(m);o.satt(m.after,{last:L});
-    const ratt=(k,ord,rub,text,v)=>{hittat=true;lat('ratt');o.satt(m.after,{last:L,badge:{s:m.to,k,ord},pilar:k=='bast'?d.bast.pilar||[]:[]});if(v)o.stapel(v);coach({min:k=='bast'?'stolt':'glad',k,rub,varde:v,text},text);efter(k!='bast')};
+   const efter=(igen,u=d.bast.lan)=>o.knappar([...(igen?[{ikon:'omigen',namn:'Again',gor:()=>{uppg();fraga()}},{ikon:'bast',namn:'Best',gor:visaBast}]:[]),{ikon:'testa',namn:'Play on',gor:()=>vidareFran(u)}],{namn:klar?'Next':'Continue',gor:vidare});
+   // Solved: play on from the move just made.
+   const vidareFran=u=>testa(d.fore,vag(j),{u,sagt:true,last:sist(j-1),bak:()=>{serieRad();vidare()}});
+   const dra=async u=>{if(lage!='gor')return;const t2=++tur,m=new Chess(d.fore).move(mv(u)),L=[m.from,m.to],min=()=>!dod&&t2==tur;draget(m);o.satt(m.after,{last:L});
+    const ratt=(k,ord,rub,text,v)=>{hittat=true;lat('ratt');o.satt(m.after,{last:L,badge:{s:m.to,k,ord},pilar:k=='bast'?d.bast.pilar||[]:[]});if(v)o.stapel(v);coach({min:k=='bast'?'stolt':'glad',k,rub,varde:v,text},text);efter(k!='bast',u)};
     if(u==d.bast.lan||u.slice(0,4)==d.bast.lan.slice(0,4)&&(u[4]||'q')==(d.bast.lan[4]||'q')||m.san.endsWith('#'))return ratt('bast',ORD[forsok%4],`${sv(m.san)} is best`,m.san.endsWith('#')?'That\'s mate.':d.bast.text,m.san.endsWith('#')?{cp:me=='w'?9999:-9999,mate:0}:d.bast.varde);
-    // The engine compares with the best at the same depth, so the difference can be trusted.
-    const[a,b]=await Promise.all([dom,E.go(m.after,{depth:14})]);if(!min())return;const A=a?.lines[0],B=b?.lines[0]||(b?{cp:0,mate:null,pv:[]}:null),W=v=>E.win(v.cp,me);
-    if(A&&B){const tapp=W(A)-W(B),vunnet=W(B)-W(d.varde),v={cp:B.cp,mate:B.mate};if(tapp<2.5)return ratt('bast',ORD[forsok%4],`${sv(m.san)} is just as good`,varfor(d.fore,u)||'It\'s every bit as good.',v);
-     if(tapp<6)return ratt('utmarkt','Good',`${sv(m.san)} works too`,varfor(d.fore,u)||`${sv(d.bast.san)} is a bit better.`,v);
-     if(u!=d.lan&&vunnet>=6&&tapp<16){const svar=B.pv[0]&&sv(new Chess(m.after).move(mv(B.pv[0])).san);ratt('bra','',`${sv(m.san)} is better`,`Better than ${sv(d.san)}, but there's one that's better still.${svar?` Your opponent answers ${svar} here.`:''}`,v);return}}
-    forsok++;lat('fel');const pv=B?.pv||[],samma=u==d.lan,text=(samma?d.text:brist(d.fore,u,pv.slice(0,5)))||'That loses too much.';o.satt(m.after,{last:L,badge:{s:m.to,k:samma?d.kat:'miss'}});if(B)o.stapel(B);coach({min:'aj',k:samma?d.kat:'miss',rub:samma?`You played ${sv(m.san)}`:`${sv(m.san)} doesn't hold`,text},text);
+    // The grade comes from the same review the game got. Better than in the game counts too, even if there is something better still.
+    const over=slutPa(m.after),r=over?null:await doma(vag(j),d.fore,u);if(!min())return;const e=r?.e,v=over?{cp:0,mate:null}:r?.varde,samma=u==d.lan,W=v=>E.win(v.cp,me);
+    if(e&&!samma){if(e.kat=='bra')return ratt('bra','Good',`${sv(m.san)} works too`,e.text,v);if(!FEL.includes(e.kat))return ratt('bast',ORD[forsok%4],`${sv(m.san)} is just as good`,e.text,v);
+     if(W(v)-W(d.varde)>=6&&e.kat!='blunder')return ratt('bra','',`${sv(m.san)} is better`,`Better than ${sv(d.san)}, but there's one that's better still.`,v)}
+    forsok++;lat('fel');const text=samma?d.text:over?'That makes it a draw.':e?.text||'That loses too much.';o.satt(m.after,{last:L,badge:{s:m.to,k:samma?d.kat:'miss'},pilar:samma?d.pilar:e?.pilar||[]});if(v)o.stapel(v);coach({min:'aj',k:samma?d.kat:'miss',rub:samma?`You played ${sv(m.san)}`:`${sv(m.san)} doesn't hold`,varde:v,text},text);
     o.knappar([{ikon:'bast',namn:'Best',gor:visaBast},{ikon:klar?'fram':'stang',namn:klar?'Skip':'Cancel',gor:vidare}],{namn:'Try again',gor:()=>{tur++;uppg();fraga()}});
     // And then the reply is shown on the board.
-    if(pv[0]){await wait(900);if(!min())return;const x=new Chess(m.after).move(mv(pv[0]));draget(x);o.satt(x.after,{last:[x.from,x.to],pilar:[]})}};
-   if(serie){under.hidden=false;o.q('.gr-dragrad').hidden=true;under.innerHTML=`<div class="matare"><b>Mistake ${serie.n}/${serie.av}</b><i style="--v:${(serie.n-1)/serie.av*100}%"></i></div>`}}
+    if(r?.svar){await wait(1100);if(!min())return;const x=r.svar;draget(x,true);o.satt(x.after,{can:me,last:[x.from,x.to],pilar:[]});
+     // And you can go on from there: just move.
+     o.onDrag=u2=>testa(x.after,r.vidare,{u:u2,last:[x.from,x.to],H:[{fen:d.fore,last:sist(j-1),v:vag(j),m,svar:x}],bak:()=>{serieRad();uppg();fraga()}})}};
+   const serieRad=()=>{under.hidden=!serie;o.q('.gr-dragrad').hidden=!!serie;if(serie)under.innerHTML=`<div class="matare"><b>Mistake ${serie.n}/${serie.av}</b><i style="--v:${(serie.n-1)/serie.av*100}%"></i></div>`};
+   serieRad();uppg();fraga()}
 
   /* ================= the end ================= */
   const mina=()=>D.filter(d=>d.farg==me&&FEL.includes(d.kat)&&d.bast?.lan&&d.bast.lan!=d.lan);
@@ -182,9 +215,9 @@ ${G.oppning?`<hr><p class="gr-opp">${marke('bok',25)}<span>${esc(G.oppning)}</sp
 
   /* ---- swipes and keys ---- */
   let ned=null;const bw=o.q('.bw'),fot=o.q('.botten');
-  bw.addEventListener('pointerdown',e=>{ned=lage=='gor'?null:{x:e.clientX,y:e.clientY}});bw.addEventListener('pointerup',e=>{if(!ned)return;const dx=e.clientX-ned.x,dy=e.clientY-ned.y;ned=null;if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.4)dx<0?i+1<D.length?ga(i+1):slutet():i>0&&ga(i-1)});
+  bw.addEventListener('pointerdown',e=>{ned=lage=='gor'||lage=='testa'?null:{x:e.clientX,y:e.clientY}});bw.addEventListener('pointerup',e=>{if(!ned)return;if(lage=='testa'||bw.querySelector('.prom')){ned=null;return}const dx=e.clientX-ned.x,dy=e.clientY-ned.y;ned=null;if(Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.4)dx<0?i+1<D.length?ga(i+1):slutet():i>0&&ga(i-1)});
   fot.addEventListener('contextmenu',e=>e.preventDefault());
-  if(tangent)removeEventListener('keydown',tangent);tangent=e=>{if(e.metaKey||e.ctrlKey||e.altKey||sc.querySelector('.slutkort')||lage=='gor')return;const k=e.key;if(k=='ArrowRight')i+1<D.length?ga(i+1):slutet();else if(k=='ArrowLeft')i>0&&ga(i-1);else if(k=='ArrowDown')nasta();else if(k=='ArrowUp')ga(viktig(-1));else return;e.preventDefault()};addEventListener('keydown',tangent);
+  if(tangent)removeEventListener('keydown',tangent);tangent=e=>{if(e.metaKey||e.ctrlKey||e.altKey||sc.querySelector('.slutkort')||lage=='gor'||lage=='testa')return;const k=e.key;if(k=='ArrowRight')i+1<D.length?ga(i+1):slutet();else if(k=='ArrowLeft')i>0&&ga(i-1);else if(k=='ArrowDown')nasta();else if(k=='ArrowUp')ga(viktig(-1));else return;e.preventDefault()};addEventListener('keydown',tangent);
   // The self-hosted version: ask the coach about the move, with your own Claude.
   egen?.fraga({o,nu:()=>({P,D,i,me}),stanna:()=>{lage='fraga';tur++;prata('')},coach,ater});
   ga(start)}
