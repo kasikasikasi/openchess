@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/hero.webp" alt="Four screens: the learning path, a lesson with a red arrow showing the threat, a game review, and the coach answering a question" width="100%">
+<img src="docs/hero.webp" alt="Four screens: the learning path, a lesson with a red arrow showing the threat, a game review, and a different move being tried on the board" width="100%">
 
 # Think First
 
@@ -154,7 +154,7 @@ The engine decides what is true. The marks and the coach's explanations come fro
 
 Built on [Stockfish](https://stockfishchess.org) through [Stockfish.js](https://github.com/nmrugg/stockfish.js), [chess.js](https://github.com/jhlywa/chess.js), and the open puzzles, games and opening names from [Lichess](https://lichess.org). Details in [NOTICE.md](NOTICE.md).
 
-The screenshots show made-up players with famous old games, and an example answer from the coach.
+The screenshots show made-up players with famous old games.
 
 Not affiliated with or endorsed by Chess.com or Lichess.
 
