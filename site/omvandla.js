@@ -1,5 +1,5 @@
-// From chess.com's public answers to what the app needs. Pure functions.
-import {Chess} from '../site/chess.js';
+// From what chess.com and Lichess answer to what the app needs. Pure functions, used by the server and in the browser.
+import {Chess} from './chess.js';
 const VANN={checkmated:'matt',resigned:'uppgivet',timeout:'på tid',abandoned:'lämnade'},REMI={agreed:'överens',repetition:'upprepning',stalemate:'patt',insufficient:'för få pjäser','50move':'femtio drag',timevsinsufficient:'på tid mot för få pjäser'};
 export const partiId=url=>String(url||'').match(/\/(?:live|daily|game)\/(?!live|daily|game)([\w-]{6,40})/)?.[1]||null;
 export function omvandla(g,namn){if(g.rules!='chess'||!g.pgn)return null;const id=partiId(g.url);if(!id)return null;const n=namn.toLowerCase(),me=g.white.username.toLowerCase()==n?'w':g.black.username.toLowerCase()==n?'b':null,sp=x=>({namn:x.username,rating:x.rating,resultat:x.result}),v=g.white.result=='win'?'w':g.black.result=='win'?'b':null,hur=v?VANN[(v=='w'?g.black:g.white).result]||'':REMI[g.white.result]||REMI[g.black.result]||'';
@@ -10,9 +10,17 @@ export const takt=tc=>{if(/\//.test(tc))return'daily';const[a,b=0]=String(tc).sp
 export function urManad(text,namn,n=20){const N=namn.toLowerCase();return text.split(/\n\s*\n(?=\[Event )/).map(pgn=>{const h=Object.fromEntries([...pgn.matchAll(/^\[(\w+) "([^"]*)"\]/gm)].map(m=>[m[1],m[2]])),id=partiId(h.Link),t=Date.parse(`${(h.EndDate||'').replaceAll('.','-')}T${h.EndTime}Z`),v=h.Result=='1-0'?'w':h.Result=='0-1'?'b':null;
   if(!id||!t||h.Variant||h.SetUp=='1'||!/\d\. ?\S/.test(pgn)||h.Result=='*')return null;const me=h.White?.toLowerCase()==N?'w':h.Black?.toLowerCase()==N?'b':null;if(!me)return null;
   return{id,uuid:id,url:h.Link,slutade:t,tc:takt(h.TimeControl),bas:h.TimeControl||null,vit:{namn:h.White,rating:+h.WhiteElo||null},svart:{namn:h.Black,rating:+h.BlackElo||null},me,vann:v,hur:SLUT.find(([r])=>r.test(h.Termination||''))?.[1]||'',facit:null,pgn:pgn.trim()}}).filter(Boolean).sort((a,b)=>a.slutade-b.slutade).slice(-n)}
+// A game from Lichess. Theirs is one JSON row per game. Only normal chess that was actually played.
+const LI={mate:'matt',resign:'uppgivet',outoftime:'på tid',timeout:'lämnade'},TEMPO={ultraBullet:'bullet',bullet:'bullet',blitz:'blitz',rapid:'rapid',classical:'rapid',correspondence:'daily'};
+const remi=pgn=>{const c=new Chess;c.loadPgn(pgn);return c.isInsufficientMaterial()?'för få pjäser':c.isThreefoldRepetition()?'upprepning':c.isDrawByFiftyMoves()?'femtio drag':'överens'};
+export const lichessId=url=>String(url||'').match(/lichess\.org\/(?!training|study|editor|analysis|@)([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?![A-Za-z0-9])/)?.[1]||null;
+export function urLichess(g,namn){if(g.variant!='standard'||g.initialFen||!g.pgn||!g.moves||/^(created|started|aborted|noStart)$/.test(g.status))return null;const n=(namn||'').toLowerCase(),P=g.players||{},me=!n?null:P.white?.user?.id==n?'w':P.black?.user?.id==n?'b':null,v=g.winner?g.winner[0]:null,k=g.clock;
+ const sp=p=>({namn:p?.user?.name||(p?.aiLevel?`Stockfish ${p.aiLevel}`:'Anonymous'),rating:p?.rating||null});
+ return{id:g.id,uuid:null,url:`https://lichess.org/${g.id}${me=='b'?'/black':''}`,slutade:g.lastMoveAt||g.createdAt,tc:TEMPO[g.speed]||null,bas:k?k.initial+(k.increment?'+'+k.increment:''):g.daysPerTurn?`1/${g.daysPerTurn*86400}`:null,vit:sp(P.white),svart:sp(P.black),me,vann:v,hur:v?LI[g.status]||'':g.status=='stalemate'?'patt':g.status=='outoftime'?'på tid mot för få pjäser':remi(g.pgn),facit:null,pgn:g.pgn}}
 // A game pasted in as PGN.
+const namnet=n=>/^[?\s]*$/.test(n||'')?null:n;
 export function urPgn(pgn,namn){const c=new Chess;c.loadPgn(pgn);const h=c.getHeaders?.()||c.header(),n=namn.toLowerCase(),me=h.White?.toLowerCase()==n?'w':h.Black?.toLowerCase()==n?'b':null,v=h.Result=='1-0'?'w':h.Result=='0-1'?'b':null;if(!c.history().length)throw new Error('no moves');
- const t=Date.parse((h.UTCDate||h.Date||'').replaceAll('.','-')+'T'+(h.UTCTime||'12:00:00')+'Z');return{id:'p'+Array.from(new TextEncoder().encode(c.history().join())).reduce((a,x)=>(a*31+x)%9007199254740,7),url:h.Link||null,slutade:t||Date.now(),tc:null,bas:h.TimeControl||null,vit:{namn:h.White||'White',rating:+h.WhiteElo||null},svart:{namn:h.Black||'Black',rating:+h.BlackElo||null},me,vann:v,hur:'',facit:null,pgn}}
+ const t=Date.parse((h.UTCDate||h.Date||'').replaceAll('.','-')+'T'+(h.UTCTime||'12:00:00')+'Z');return{id:'p'+Array.from(new TextEncoder().encode(c.history().join())).reduce((a,x)=>(a*31+x)%9007199254740,7),url:h.Link||null,slutade:t||Date.now(),tc:null,bas:h.TimeControl||null,vit:{namn:namnet(h.White)||'White',rating:+h.WhiteElo||null},svart:{namn:namnet(h.Black)||'Black',rating:+h.BlackElo||null},me,vann:v,hur:'',facit:null,pgn}}
 // Every position in the game, and the clock after each move in seconds.
 export function ga(pgn){const c=new Chess;c.loadPgn(pgn);const v=c.history({verbose:true}),kl=[...pgn.matchAll(/\[%clk (\d+):(\d+):([\d.]+)\]/g)].map(m=>+m[1]*3600+ +m[2]*60+ +m[3]);return{fen0:v[0]?.before||c.fen(),drag:v.map(m=>m.lan),fens:[v[0]?.before,...v.map(m=>m.after)].filter(Boolean),klockor:kl.length==v.length?kl:null}}
 export const slutlage=fen=>{const c=new Chess(fen);return c.isCheckmate()?[{cp:c.turn()=='w'?-10000:10000,mate:0,pv:[]}]:c.isGameOver()&&!c.isThreefoldRepetition()?[{cp:0,mate:null,pv:[]}]:null};

@@ -1,28 +1,41 @@
 // Who gets in, and your settings. The games, the engine and the progress are handled by the box in hem.js.
-// The environment: PASSWORD (required on the internet), CHESS_NAME, ANTHROPIC_API_KEY, CLAUDE_MODEL, ELEVENLABS_API_KEY, VOICE_ID. The name and the Claude key can also be typed into the app.
+// The environment: PASSWORD (required on the internet), CHESS_NAME, CHESS_SITE (chess or lichess), ANTHROPIC_API_KEY, CLAUDE_MODEL, ELEVENLABS_API_KEY, VOICE_ID. The name and the Claude key can also be typed into the app.
 import {Hem as Grund,json} from './hem.js';
 import {rost} from './rost.js';
 import {kaka,sammaNyckel,hmac} from './lagin.js';
 import {sida} from './sida.js';
+import {kalla,rattNamn,PLATS} from '../site/kallor.js';
+import {rad} from '../site/historik.js';
+const GAMLA=300;
 const LADA='agare',INNE='schack',AR=31536000;
 export class Hem extends Grund{
  get namn(){return this.mitt??=this.las('namn')||this.env.CHESS_NAME||''}
  get hamtarGamla(){return!!this.namn}
  async kolla(farsk){return this.namn?super.kolla(farsk):0}
+ // Where the player plays: chess.com or Lichess. Everything that is asked there goes through site/kallor.js.
+ get plats(){return(this.las('kalla')||this.env.CHESS_SITE)=='lichess'?'lichess':'chess'}
+ kallan(k=this.plats,n=this.namn){return kalla(k,n,{bas:{chess:this.env.CHESS_API,lichess:this.env.LICHESS_API},h:{'user-agent':'schackapp/1.0'}})}
+ async manad(ar,m){return this.kallan().manad(ar,m)}
+ // Lichess sorts by when a game began. The last two days are read each time, and the latest sixty now and then, for the long games by correspondence.
+ async farska(){if(this.plats!='lichess')return super.farska();const K=this.kallan(),nu=Date.now();if(!this.las('helt')){this.satt('helt',nu);return 0}const helt=nu-this.las('helt')>6*3600e3,G=helt?await K.senaste(60):await K.sedan((this.las('kollad')?.t||nu)-2*864e5);if(helt)this.satt('helt',nu);return this.ta(G)}
+ // Old games for the statistics. chess.com by the month (hem.js), Lichess three hundred at a time from the newest and back. arkiv: what is left to read.
+ async gamla(){if(!this.hamtarGamla)return false;if(this.plats!='lichess'){if(!this.las('arkiv'))this.satt('arkiv',await this.kallan().manader());return super.gamla()}
+  // Reading three hundred takes a while, so the reviews go first.
+  const t=(this.las('arkiv')||[Date.now()])[0];if(!t||this.q("SELECT 1 FROM partier WHERE status='ko' LIMIT 1").length)return false;const{partier,fran}=await this.kallan().fore(t,GAMLA),R=partier.map(p=>{try{return rad(p,null)}catch{return null}}).filter(Boolean);if(R.length)this.q('INSERT OR REPLACE INTO gammalt VALUES(?,?)','L'+t,JSON.stringify(R));this.satt('arkiv',fran?[fran]:[]);return fran>0}
  get nyckel(){return this.las('claude')||this.env.ANTHROPIC_API_KEY||''}
  // Ten wrong tries in 15 minutes per address, then you have to wait.
  async slappIn(losen,ip){const F=this.fel??=new Map,x=F.get(ip),nu=Date.now(),farsk=x&&nu-x.t<9e5;if(farsk&&x.n>=10)return{vanta:true};if(await sammaNyckel(losen,this.env.PASSWORD)){F.delete(ip);return{ok:true}}if(F.size>5000)F.clear();F.set(ip,farsk?{n:x.n+1,t:x.t}:{n:1,t:nu});return{}}
  // A new name: the games that were fetched are replaced. Games you pasted in stay.
- async bytNamn(n){const r=await fetch(`${this.env.CHESS_API||'https://api.chess.com/pub/player/'}${n.toLowerCase()}`,{headers:{'user-agent':'schackapp/1.0'},signal:AbortSignal.timeout(15000)}).catch(()=>null);if(r?.status==404)throw new Error("There's nobody by that name on chess.com.");if(!r?.ok)throw new Error("Chess.com isn't answering. Try again in a bit.");
-  if(n.toLowerCase()!=this.namn.toLowerCase()){this.q("DELETE FROM partier WHERE json_extract(info,'$.url') IS NOT NULL");this.q('DELETE FROM varden WHERE id NOT IN (SELECT id FROM partier)');this.q('DELETE FROM djup WHERE id NOT IN (SELECT id FROM partier)');this.q('DELETE FROM gammalt');this.q("DELETE FROM lagrat WHERE k IN ('borjat','etag','arkiv','arkivfel','kollad','forsok','knapp')")}
-  this.satt('namn',n);this.mitt=null;await this.vakna()}
+ async bytNamn(n,k){const x=await this.kallan(k,n).vem().catch(()=>{throw new Error(`${PLATS[k]} isn't answering. Try again in a bit.`)});if(!x)throw new Error(`There's nobody by that name on ${PLATS[k]}.`);n=x.namn;
+  if(n.toLowerCase()!=this.namn.toLowerCase()||k!=this.plats){this.q("DELETE FROM partier WHERE json_extract(info,'$.url') IS NOT NULL");this.q('DELETE FROM varden WHERE id NOT IN (SELECT id FROM partier)');this.q('DELETE FROM djup WHERE id NOT IN (SELECT id FROM partier)');this.q('DELETE FROM gammalt');this.q("DELETE FROM lagrat WHERE k IN ('borjat','etag','arkiv','arkivfel','kollad','forsok','knapp','helt')")}
+  this.satt('namn',n);this.satt('kalla',k);this.mitt=null;await this.vakna()}
  async fetch(req){const v=new URL(req.url).pathname,m=req.method;
   if(v=='/api/installning'){if(m=='PUT'){const x=await req.json().catch(()=>({}));
     if(x.claude!==undefined){const k=String(x.claude).trim();if(k&&!/^sk-ant-[\w-]{20,300}$/.test(k))return json({fel:'The key should start with sk-ant-.'},400);this.satt('claude',k)}
-    if(x.namn!==undefined){const n=String(x.namn).trim();if(!/^[\w-]{3,25}$/.test(n))return json({fel:"That isn't a chess.com username."},400);try{await this.bytNamn(n)}catch(e){return json({fel:e.message},400)}}}
+    if(x.namn!==undefined){const n=String(x.namn).trim(),k=x.kalla=='lichess'?'lichess':'chess';if(!rattNamn(k,n))return json({fel:`That isn't a ${PLATS[k]} username.`},400);try{await this.bytNamn(n,k)}catch(e){return json({fel:e.message},400)}}}
    else if(m!='GET')return json({fel:'not found'},404);
    // The key never leaves the server again.
-   return json({namn:this.namn,claude:!!(this.nyckel||this.env.CLAUDE_INLOGGAD),losen:!!this.env.PASSWORD})}
+   return json({namn:this.namn,kalla:this.plats,claude:!!(this.nyckel||this.env.CLAUDE_INLOGGAD),losen:!!this.env.PASSWORD})}
   if(v=='/api/fraga'&&m=='POST'){if(!this.nyckel&&!this.env.CLAUDE_INLOGGAD)return json({fel:'Add your Claude key in Settings first.'},501);
    let F;try{F=await import('./fraga.js')}catch(e){console.error('fraga',e.message);return json({fel:'Run npm install, then I can answer.'},501)}
    const motor=this.env.HEM.get(this.env.HEM.idFromName('motor')),x=await req.json().catch(()=>({}));

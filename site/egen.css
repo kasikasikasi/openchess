@@ -3,6 +3,10 @@
 .valk .huvud{width:148px;margin:0 auto}.valk .huvud svg{display:block;width:100%;height:auto}.valk h1{text-align:center;font-size:32px}.valk h1+p{text-align:center;color:var(--ink-2);margin-top:-8px}
 .valk label{display:grid;gap:7px;font-weight:600}.valk input{height:56px;border:0;border-radius:12px;padding:0 16px;background:var(--raised);color:var(--ink);font:500 18px/1 var(--text);outline:none;appearance:none;width:100%}.valk input:focus{box-shadow:0 0 0 2px var(--ton)}.valk input::placeholder{color:var(--ink-3)}
 .valk .gron{min-height:58px;margin-top:4px}.valk .fel{color:var(--lo);font-weight:600;text-align:center}.valk .hopp{justify-self:center;border:0;background:none;color:var(--ink-2);font-weight:600;padding:10px 16px;margin-top:-6px}
+/* chess.com or Lichess */
+.tvaval{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:13px;background:var(--raised)}.tvaval button{height:46px;border:0;border-radius:10px;background:none;color:var(--ink-2);font:600 17px/1 var(--text)}.tvaval [aria-checked=true]{background:var(--ton);color:#1c1712}
+.reglage .spelar{display:grid;grid-template-columns:100%;gap:10px;padding-block:14px}.reglage .spelar .namn{width:100%;height:50px;text-align:left;padding:0 14px;border-radius:12px;background:var(--raised)}.reglage .spelar small{color:var(--lo);font-weight:600}
+.valk .hopp+.hopp{margin-top:-14px}.valk .oppen{margin-top:22px;color:var(--ink-2);font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .reglage .reg a{font-weight:600;color:var(--ton)}
 .fragarad{display:flex;gap:8px;width:100%;align-items:center}.fragarad input{flex:1;height:54px;border:0;border-radius:12px;padding:0 16px;background:var(--raised);color:var(--ink);font:500 18px/1 var(--text);outline:none;appearance:none}.fragarad input:focus{box-shadow:0 0 0 2px var(--ton)}.fragarad input::placeholder{color:var(--ink-3)}
 .scen .botten .fragarad .gron{flex:none;min-height:54px;font-size:20px;padding:0 18px}.gr-scen .topp .kn.pa{color:var(--ton)}

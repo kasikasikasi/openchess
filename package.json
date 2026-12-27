@@ -1,7 +1,7 @@
 {
   "name": "think-first",
   "version": "1.0.0",
-  "description": "Learn chess from your own games: a course, a coach who talks, and a full game review. Self-hosted.",
+  "description": "Learn chess from your own games: a course, a coach who talks, and a full review of every game from chess.com or Lichess.",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "engines": { "node": ">=22.15" },

@@ -9,7 +9,7 @@ const kungar=k=>{const f=stil.pj;stil.pj=k;const h=piece('k','w')+piece('k','b')
 const val=(namn,falt,a)=>`<section><h2>${namn}</h2><div class="trio tva" data-falt="${falt}">${a.map(([k,n,b])=>`<button data-k="${k}">${b}<b>${n}</b></button>`).join('')}</div></section>`;
 const minibrade=k=>`<span class="lapp" data-tema="${k}"><i></i><i></i><i></i></span>`;
 export async function installningar(el){await stilmall();
- el.innerHTML=`<div class="inst">${topp({titel:'Settings',bak:'#lar'})}<div class="sida"><div class="reglage"><label class="reg"><b>Voice</b><input type="checkbox" data-falt="rost"></label><label class="reg"><b>Sound</b><input type="checkbox" data-falt="ljud"></label>${VAN?`<div class="reg"><b>${esc(VAN)}</b><a href="/logga-ut">Log out</a></div>`:`<label class="reg"><b>Name on chess.com</b><input class="namn" value="${esc(S.cc||'')}" maxlength="90" placeholder="Your name" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>`}</div>
+ el.innerHTML=`<div class="inst">${topp({titel:'Settings',bak:'#lar'})}<div class="sida"><div class="reglage"><label class="reg"><b>Voice</b><input type="checkbox" data-falt="rost"></label><label class="reg"><b>Sound</b><input type="checkbox" data-falt="ljud"></label>${VAN?`<div class="reg"><b>${esc(VAN)}</b><a href="/logga-ut">Log out</a></div>`:''}</div>
  ${val('Pieces','pj',[['rom','Rome and Sparta',kungar('rom')],['klassisk','Classic',kungar('klassisk')]])}
  ${val('Appearance','tema',[['mork','Dark',minibrade('mork')],['ljus','Light',minibrade('ljus')]])}</div></div>`;
  const q=s=>el.querySelector(s),marka=()=>el.querySelectorAll('.trio').forEach(t=>t.querySelectorAll('button').forEach(b=>{const p=b.dataset.k==(t.dataset.falt=='tema'?(S.tema=='ljus'?'ljus':'mork'):S.pj);b.classList.toggle('pa',p);b.setAttribute('aria-pressed',p)}));marka();
@@ -17,8 +17,7 @@ export async function installningar(el){await stilmall();
  el.querySelectorAll('[type=checkbox]').forEach(c=>{const f=c.dataset.falt;c.checked=S[f];c.onchange=()=>{S[f]=c.checked;spara();if(f=='ljud')lat('ratt');else if(S.rost)saga('This is how I sound.');else tyst()}});
  el.querySelectorAll('.trio button').forEach(b=>b.onclick=()=>{S[b.parentNode.dataset.falt]=b.dataset.k;spara();tema();marka();lat('tryck')});
  const egen=AGARE.egen?await import('./egen.js'):null;egen?.rader(q('.reglage'));
- const cc=q('.namn');if(cc)cc.onchange=()=>{S.cc=cc.value=cc.value.trim().replace(/[/?#]+$/,'').replace(/^.*\/|@/g,'').slice(0,30);spara();egen?.namn(S.cc)};if(cc)cc.onkeydown=e=>{if(e.key=='Enter')cc.blur()};
- return()=>{if(cc&&document.activeElement==cc)cc.onchange();tyst()}}
+ return()=>{const a=document.activeElement;if(el.contains(a))a.blur();tyst()}}
 
 /* ---------- the level test ---------- */
 // Same selection and math as before. The old level stays until all ten are done, so it is fine to leave halfway.

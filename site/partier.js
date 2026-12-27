@@ -1,14 +1,14 @@
 // The games: from the server when there is one, otherwise the ones in the app, and then the engine runs on the phone.
 //   GET /api/partier  POST /api/kolla  GET /api/parti/<id>  POST /api/lagg {pgn}|{url} -> {id}   (server/worker.js)
-import {S,spara,VAN} from './lager.js';
+import {S,spara,VAN} from './lager.js';import {WEBB} from './agare.js';import {slutlage} from './omvandla.js';
 import {Chess} from './chess.js';
 import * as E from './engine.js';
 const LISTA='tankforst-partier'+(VAN&&':'+VAN),VARDEN='tankforst-varden'+(VAN&&':'+VAN),las=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}},lagg=(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x))}catch{}};
 let finns=null;
 // null means there is no server here. Throws when there is one but it doesn't answer.
-async function api(vag,{metod='GET',kropp,tid=15000}={}){if(finns===false)return null;let r;try{r=await fetch('/api/'+vag,{method:metod,signal:AbortSignal.timeout(tid),...(kropp?{headers:{'content-type':'application/json'},body:JSON.stringify(kropp)}:{})})}catch(e){if(finns)throw e;return null}
+async function api(vag,{metod='GET',kropp,tid=15000}={}){if(WEBB)return(await import('./webb.js')).api(vag,{metod,kropp});if(finns===false)return null;let r;try{r=await fetch('/api/'+vag,{method:metod,signal:AbortSignal.timeout(tid),...(kropp?{headers:{'content-type':'application/json'},body:JSON.stringify(kropp)}:{})})}catch(e){if(finns)throw e;return null}
  const json=/json/.test(r.headers.get('content-type')||'');if(!json){if(finns==null)finns=false;return null}finns=true;const x=await r.json();if(!r.ok)throw Object.assign(new Error(x.fel||r.status),{status:r.status});return x}
-export const server=()=>finns===true;
+export const server=()=>WEBB||finns===true;
 
 /* ---------- the list ---------- */
 let nu=las(LISTA);
@@ -21,7 +21,7 @@ let kollade=0,kollas=null;
 export async function kolla(){kollade=Date.now();return kollas??=(async()=>ta(await api('kolla',{metod:'POST',tid:90000}))||hamta())().finally(()=>{kollas=null})}
 // The app is opened or brought to the front: ask for new games at once, so the review is already running when the player gets to the list.
 export const kollaTyst=async()=>{if(document.hidden||finns===false||Date.now()-kollade<20e3)return null;try{return await kolla()}catch{return null}};
-const sparaKort=(id,kort)=>{const p=nu?.partier.find(p=>p.id==id);if(p&&!p.kort){p.kort=kort;lagg(LISTA,nu)}const g=S.games.find(g=>nyckel(g)==id);if(g&&!g.kort){g.kort=kort;spara()}};
+const sparaKort=(id,kort)=>{if(WEBB)import('./webb.js').then(m=>m.sparaKort(id,kort));const p=nu?.partier.find(p=>p.id==id);if(p&&!p.kort){p.kort=kort;lagg(LISTA,nu)}const g=S.games.find(g=>nyckel(g)==id);if(g&&!g.kort){g.kort=kort;spara()}};
 
 /* ---------- games that only exist in the app ---------- */
 const nyckel=g=>g.id||'e'+[...(g.h||[]).join('')+g.d].reduce((h,c)=>(h*31+c.charCodeAt())>>>0,7).toString(36);
@@ -32,6 +32,7 @@ const koder={'1-0':'w','0-1':'b'};
 // Games against bots are not in chess.com's public lists, so a link to one can never be fetched.
 export async function laggTill(text){const t=text.trim();if(/chess\.com\/\S*computer/i.test(t)&&!/\d\.\s*\S/.test(t))throw new Error('Games against bots can\'t be fetched from a link. Paste the moves as text instead. Chess.com calls it PGN.');const lank=t.match(/chess\.com\/\S*?(?:live|daily|game)\/(?:[a-z]+\/)?([\w-]{6,})/i)?.[1];
  if(lank&&!/\d\.\s*\S/.test(t)){if((nu?.partier||[]).some(p=>p.id==lank))return lank;const r=await api('lagg',{metod:'POST',kropp:{url:t},tid:60000});if(r?.id)return r.id;throw new Error('That link won\'t open here. Paste the moves as text instead. Chess.com calls it PGN.')}
+ if(/lichess\.org\/\w{8}/.test(t)&&!/\d\.\s*\S/.test(t)){const r=await api('lagg',{metod:'POST',kropp:{url:t},tid:60000});if(r?.id)return r.id}
  const c=new Chess;try{c.loadPgn(t)}catch{throw new Error('Couldn\'t read that. Paste the link to the game, or all the moves as text.')}const h=c.history({verbose:true});if(h.length<4)throw new Error('That game is too short to review.');
  try{const r=await api('lagg',{metod:'POST',kropp:{pgn:t},tid:60000});if(r?.id)return r.id}catch{}
  const H=c.getHeaders(),me=H.Black&&H.Black==S.cc?'b':'w',vann=koder[H.Result],g={t:Date.now(),name:me=='w'?H.Black:H.White,opp:(me=='w'?H.Black:H.White)||'Opponent',me,d:new Date().toISOString().slice(0,10),res:H.Result=='1/2-1/2'?'Remi':vann?vann==me?'Vinst':'Förlust':'',rating:+(me=='w'?H.WhiteElo:H.BlackElo)||null,lvl:+(me=='w'?H.BlackElo:H.WhiteElo)||null,bas:parseInt(H.TimeControl)||0,h:h.map(m=>m.lan),fen0:H.FEN||undefined};S.games.push(g);if(S.games.length>30)S.games.splice(0,S.games.length-30);spara();return nyckel(g)}
@@ -51,9 +52,10 @@ export async function parti(id,{framsteg,levande=()=>true}={}){id=String(id);if(
  const bok=M.bok?await M.bok():M.namn?await M.namn():null,g=await M.bygg({fen0,drag:p.drag,varden,rating:p.rating,me,bok,resultat:p.resultat,slut:p.hur,klockor:p.klockor,facit:p.facit}),ut={id,me,namn:p.namn,rating:p.rating,g,varden,url:p.url};
  minne.set(id,ut);if(minne.size>6)minne.delete(minne.keys().next().value);sparaKort(id,kortet(g));return ut}
 export const kortet=g=>({precision:g.precision,antal:g.antal,partirating:g.partirating,oppning:g.oppning,berattelse:g.berattelse});
-async function rakna(id,fen0,drag,klara,framsteg,levande){const har=las(VARDEN)||{};if(har[id]?.length==drag.length+1)return har[id];const c=new Chess(fen0),F=[c.fen()];for(const u of drag){c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});F.push(c.fen())}
- const ut=[...klara];for(const[k,f]of F.entries()){if(k<klara.length)continue;framsteg?.(k/F.length);const r=await E.go(f,{depth:12,multi:2});if(!levande())return null;if(!r)throw new Error('The engine won\'t start here. Reload and try again.');ut.push(r.lines.filter(Boolean).map(l=>({cp:l.cp,mate:l.mate,pv:l.pv.slice(0,8)})))}
- har[id]=ut;const k=Object.keys(har);while(k.length>8)delete har[k.shift()];lagg(VARDEN,har);framsteg?.(1);return ut}
+// What has been worked out is kept, also when the player leaves halfway. The next time it carries on from there.
+async function rakna(id,fen0,drag,klara,framsteg,levande){const har=las(VARDEN)||{},hann=()=>{const h=las(VARDEN)||{};h[id]=ut;const k=Object.keys(h).filter(k=>k!=id);while(k.length>(WEBB?30:7))delete h[k.shift()];lagg(VARDEN,h)};if(har[id]?.length==drag.length+1)return har[id];if(har[id]?.length>klara.length)klara=har[id];const c=new Chess(fen0),F=[c.fen()];for(const u of drag){c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});F.push(c.fen())}
+ const ut=[...klara];for(const[k,f]of F.entries()){if(k<klara.length)continue;framsteg?.(k/F.length);const s=slutlage(f);if(s){ut.push(s);continue}const r=await E.go(f,{depth:12,multi:2});if(!levande()){hann();return null}if(!r)throw new Error('The engine won\'t start here. Reload and try again.');ut.push(r.lines.filter(Boolean).map(l=>({cp:l.cp,mate:l.mate,pv:l.pv.slice(0,8)})))}
+ hann();framsteg?.(1);return ut}
 
 /* ---------- the look ---------- */
 export const stilmall=()=>{let l=document.getElementById('gr-css');if(l)return l.klar;l=document.createElement('link');l.id='gr-css';l.rel='stylesheet';l.href='granskning.css';l.klar=new Promise(r=>{l.onload=l.onerror=r});document.head.append(l);return l.klar};

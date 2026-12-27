@@ -2,10 +2,11 @@
 import {DurableObject} from 'cloudflare:workers';
 import modul from './sf.wasm';
 import {start,ga as motor} from './motor.mjs';
-import {omvandla,urPgn,urManad,partiId,ga,slutlage} from './parti.js';
+import {omvandla,urPgn,urManad,ga,slutlage} from '../site/omvandla.js';
 import {sammaNyckel,slump,losenhash,rattNamn} from './lagin.js';
 import {DJUP,LINJER,DJUPARE,NODER,kort,tips,KORTVERSION} from './kort.js';
 import {rad,FALT} from '../site/historik.js';
+import {urLank} from '../site/kallor.js';
 import {tolkaNamn} from '../site/bedom.js';
 const UA={'user-agent':'schackapp/1.0'},VART=5*60e3,FORSTA=10,PER_VARV=6;
 // chess.com has the games in two files, PGN and JSON. Both lag, sometimes by minutes and sometimes by an hour, and which one is first varies. That is why both are read every time.
@@ -55,7 +56,7 @@ export class Hem extends DurableObject{
   if(R.every(r=>r.status=='rejected'))throw R[0].reason;const nya=this.ta(R.flatMap(r=>r.value||[]).sort((a,b)=>a.slutade-b.slutade));this.satt('etag',ny);return nya}
  ta(g){const fran=this.las('borjat')||0;let nya=0;this.rort=false;for(const p of g)if(p.slutade>=fran){const har=this.q('SELECT id,info FROM partier WHERE id=? OR id=? OR slutade=? LIMIT 1',p.id,p.uuid||p.id,p.slutade)[0];if(!har){this.lagg(p);nya++}else if(p.facit&&!JSON.parse(har.info).facit){const{pgn,...info}=p;this.q('UPDATE partier SET info=?,kortv=0 WHERE id=?',JSON.stringify({...info,id:har.id}),har.id);this.rort=true}}return nya}
  async kolla(farsk=false){if(this.kollar){await this.kollar.catch(()=>{});if(!farsk)return 0}return this.kollar=(async()=>{try{this.satt('forsok',Date.now());let nya=0;
-   if(this.las('borjat'))nya=await this.farska();else{const d=new Date,ar=d.getUTCFullYear(),m=d.getUTCMonth()+1,fore=new Date(Date.UTC(ar,m-2,1));let g=await this.manad(ar,m);if(g.length<FORSTA)g=[...await this.manad(fore.getUTCFullYear(),fore.getUTCMonth()+1),...g];g=g.sort((a,b)=>a.slutade-b.slutade).slice(-FORSTA);if(g.length)this.satt('borjat',g[0].slutade);nya=this.ta(g)+(g.length?await this.farska().catch(()=>0):0)}
+   if(this.las('borjat'))nya=await this.farska();else{const g=await this.kallan().senaste(FORSTA);if(g.length)this.satt('borjat',g[0].slutade);nya=this.ta(g)+(g.length?await this.farska().catch(()=>0):0)}
    this.satt('kollad',{t:Date.now(),fel:null});if(nya||this.rort)await this.vakna();return nya}
   catch(e){this.satt('kollad',{t:this.las('kollad')?.t||0,fel:e.message});throw e}finally{this.kollar=null}})()}
  async vakna(ms=50){const a=await this.ctx.storage.getAlarm();if(a==null||a>Date.now()+ms)await this.ctx.storage.setAlarm(Date.now()+ms)}
@@ -87,7 +88,7 @@ export class Hem extends DurableObject{
  async tank(fen,djup,linjer,noder){await start(modul);return(await motor(fen,djup,linjer,noder)).map(x=>({cp:x.cp,mate:x.mate,pv:x.pv.slice(0,10)}))}
  parti(id){const p=this.q('SELECT * FROM partier WHERE id=?',id)[0];if(!p)return null;const info=JSON.parse(p.info),g=ga(p.pgn);return{...info,pgn:p.pgn,status:p.status,fen0:g.fen0,drag:g.drag,klockor:g.klockor,varden:this.q('SELECT v FROM varden WHERE id=? ORDER BY i',id).map(r=>JSON.parse(r.v)),kort:p.kort&&JSON.parse(p.kort)}}
  lista(n=60){const P=this.q('SELECT id,info,status,kort FROM partier ORDER BY slutade DESC LIMIT ?',n).map(p=>({...JSON.parse(p.info),status:p.status,kort:p.kort&&JSON.parse(p.kort),...(p.status=='ko'?{raknat:this.q('SELECT COUNT(*) n FROM varden WHERE id=?',p.id)[0].n}:{})})),k=this.las('kollad');return{partier:P,kollad:k?.t||0,fel:k?.fel||null,snart:this.las('jakt')>Date.now()?(this.las('forsok')||0)+this.jakt:0,tips:tips(P)}}
- async hitta(url){const id=partiId(url);if(!id)throw new Error('That isn\'t a link to a game on chess.com.');if(this.q('SELECT 1 FROM partier WHERE id=?',id).length)return id;const d=new Date;for(let k=0;k<12;k++){const m=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-k,1)),p=(await this.manad(m.getUTCFullYear(),m.getUTCMonth()+1)).find(p=>p.id==id||p.pgn.includes('/live/'+id));if(p){this.lagg(p);await this.vakna();return p.id}}throw new Error('That game isn\'t in your last twelve months. Paste the moves as text instead. Chess.com calls it PGN.')}
+ async hitta(url){const p=await urLank(url,{namn:this.namn,k:this.plats,finns:id=>this.q('SELECT 1 FROM partier WHERE id=?',id).length>0,bas:{chess:this.env.CHESS_API,lichess:this.env.LICHESS_API},h:UA});if(typeof p=='string')return p;this.lagg(p);await this.vakna();return p.id}
  /* the voice: bought sentences, at most 6,000 saved */
  ljud(k){const r=this.q('SELECT b FROM ljud WHERE k=?',k)[0];return r?.b||null}
  sparaLjud(k,b){this.q('INSERT OR REPLACE INTO ljud VALUES(?,?,?)',k,b,Date.now());this.q('DELETE FROM ljud WHERE k IN (SELECT k FROM ljud ORDER BY t DESC LIMIT -1 OFFSET 6000)')}

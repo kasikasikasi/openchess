@@ -1,6 +1,6 @@
 // The entrance: the tabs, the routes and the startup. Each view is its own module that is only loaded when needed.
 import {S,spara,koppla,vidByte,skicka,attRepetera,KEY} from './lager.js';
-import {AGARE,HEMMA} from './agare.js';import {ik} from './ikoner.js';
+import {AGARE,HEMMA,WEBB} from './agare.js';import {ik} from './ikoner.js';
 import {stil} from './board.js';
 import * as E from './engine.js';
 import {glidByt} from './glid.js';
@@ -36,7 +36,7 @@ if(/[?&](n|in)\b/.test(location.search))history.replaceState(null,'',location.pa
 const boot=async()=>{const k=koppla();if(!localStorage.getItem(KEY))await Promise.race([k,new Promise(r=>setTimeout(r,1500))]);if(AGARE.egen&&!S.cc&&!location.hash)history.replaceState(null,'','#valkommen');vag();setTimeout(()=>E.init(),600);const nya=()=>document.hidden||import('./partier.js').then(m=>m.kollaTyst()).catch(()=>{});k.then(nya,()=>{});document.addEventListener('visibilitychange',nya)};
 boot();
 // A new version takes over when the app is opened or put away, never in the middle of a lesson.
-if('serviceWorker'in navigator&&(HEMMA.test(location.hostname)||/[?&]sw\b/.test(location.search)))(async()=>{const W=navigator.serviceWorker;let hade=!!W.controller;const t0=Date.now();let bytt=false;
+if(!WEBB&&'serviceWorker'in navigator&&(HEMMA.test(location.hostname)||/[?&]sw\b/.test(location.search)))(async()=>{const W=navigator.serviceWorker;let hade=!!W.controller;const t0=Date.now();let bytt=false;
  // The first time, the cache takes over the page that is already open. After that, every change means a new version.
  W.addEventListener('controllerchange',()=>{if(hade&&!bytt){bytt=true;location.reload()}hade=true});
  const r=await W.register('sw.js',{updateViaCache:'none'}),byt=()=>{if(hade&&r.waiting&&!document.body.classList.contains('spelar'))r.waiting.postMessage('byt')};byt();r.addEventListener('updatefound',()=>{const w=r.installing;w?.addEventListener('statechange',()=>{if(w.state=='installed'&&(Date.now()-t0<9000||document.hidden))byt()})});

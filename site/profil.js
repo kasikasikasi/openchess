@@ -1,6 +1,6 @@
-// The profile (#profil): the player's chess from all games on chess.com. All stats are worked out here, on the phone, from historik.js.
+// The profile (#profil): the player's chess from all games on chess.com or Lichess. All stats are worked out here, on the phone, from historik.js.
 import {ovningar,lyssna} from './ovning.js';
-import {S,VAN} from './lager.js';import {AGARE} from './agare.js';
+import {S,VAN} from './lager.js';import {AGARE,WEBB} from './agare.js';import {PLATS} from './kallor.js';
 import {historik} from './historik.js';
 import {topp,bubbla,esc} from './scen.js';
 import {avatar} from './avatar.js';
@@ -146,7 +146,7 @@ const slutar=A=>{const V=A.filter(x=>x.r==1),F=A.filter(x=>x.r==0);if(V.length<5
 
 const tappar=()=>{const D=felen();if(!D||D.partier<20)return'';const L=Object.entries(D.typ).filter(([k])=>FEL[k]).sort((a,b)=>b[1]-a[1]).slice(0,5),max=L[0][1];return`<h2>What costs you the most<span>${D.partier} games</span></h2><div class="yt"><ol class="fel">${L.map(([k,n])=>{const i=`<b>${FEL[k]}</b><strong>${n}</strong><s><i style="width:${r1(n/max*100)}%"></i></s>`;return`<li>${LEKTION[k]?`<a href="#lektion-${esc(LEKTION[k])}">${i}</a>`:`<div class="rad">${i}</div>`}</li>`}).join('')}</ol></div>`};
 
-const topparna=A=>{const nyast=lager.at(-1).ar,dat=x=>x.ar==nyast?`${MAN[x.man-1]} ${x.dag}`:datum(x),vem=x=>`<small><q>${esc(x.namn)}</q>,${NB}${dat(x)}</small>`,u=[],lank=x=>`https://www.chess.com/game/live/${encodeURIComponent(x.id)}`,rad=(i,n,v,s,x)=>u.push(`<li><${x?`a href="${lank(x)}" target="_blank" rel="noopener"`:'div class="rad"'}>${ik(i,30)}<span><b>${n}</b>${s}</span><strong>${v}</strong>${x?ik('fram',16):''}</${x?'a':'div'}></li>`);
+const topparna=A=>{const nyast=lager.at(-1).ar,dat=x=>x.ar==nyast?`${MAN[x.man-1]} ${x.dag}`:datum(x),vem=x=>`<small><q>${esc(x.namn)}</q>,${NB}${dat(x)}</small>`,u=[],lank=x=>(S.kalla=='lichess'?'https://lichess.org/':'https://www.chess.com/game/live/')+encodeURIComponent(x.id),rad=(i,n,v,s,x)=>u.push(`<li><${x?`a href="${lank(x)}" target="_blank" rel="noopener"`:'div class="rad"'}>${ik(i,30)}<span><b>${n}</b>${s}</span><strong>${v}</strong>${x?ik('fram',16):''}</${x?'a':'div'}></li>`);
  const V=A.filter(x=>x.r==1&&x.hur!='lämnade'&&x.mot),b=V.length&&V.reduce((a,x)=>x.mot>=a.mot?x:a);if(b)rad('prov','Best win',b.mot,vem(b),b);
  let n=0,m=0,s=null,start=null,ms=null;for(const x of A){if(x.r==1){if(!n++)start=x;if(n>m){m=n;s=x;ms=start}}else n=0}if(m>1)rad('svard','Longest streak',`${m} wins`,ms.dag==s.dag&&ms.man==s.man&&ms.ar==s.ar?dat(s):`${MAN[ms.man-1]} ${ms.dag}${ms.ar==s.ar?'':', '+ms.ar} to ${ms.man==s.man&&ms.ar==s.ar?dat(s).slice(4):dat(s)}`);
  const l=A.reduce((a,x)=>x.n>=a.n?x:a);rad('tempo','Longest game',`${l.n} move${l.n==1?'':'s'}`,vem(l),l);
@@ -172,12 +172,12 @@ function coachen(A){const u=[],sag=(s,min,text)=>{if(s>=2)u.push({s,min,text})},
 
 /* ---------- the page ---------- */
 export async function profil(el){let dod=false,stang=[],antal=0;
- const namn=esc(S.cc||VAN||AGARE.cc),huvud=R=>`<div class="vem">${VAN?`<i class="bokstav">${namn[0].toUpperCase()}</i>`:avatar(84)}<div><h2>${namn}</h2>${R?`<p>Playing since ${R[0].ar}</p>`:'<p>&nbsp;</p>'}</div>${R?`<p class="antal"><b>${tusen(R.length)}</b>${R.length==1?'game':'games'}</p>`:''}</div>`;
+ const namn=esc(S.cc||VAN||AGARE.cc),huvud=R=>`<div class="vem">${VAN?`<i class="bokstav">${namn[0].toUpperCase()}</i>`:avatar(84)}<div><h2>${namn}</h2>${R&&!WEBB?`<p>Playing since ${R[0].ar}</p>`:WEBB?`<p>${PLATS[S.kalla]}</p>`:'<p>&nbsp;</p>'}</div>${R?`<p class="antal"><b>${tusen(R.length)}</b>${R.length==1?'game':'games'}</p>`:''}</div>`;
  const ram=R=>`<div class="pro">${topp({titel:`${stapelikon}Stats`,bak:'#lar'})}<div class="hu0">${huvud(R)}<div class="tid" role="tablist">${TID.map(([k,n])=>`<button role="tab" data-tid="${k}" aria-selected="${k==val.tid}">${n}</button>`).join('')}<i></i></div></div><div class="inn"></div></div>`;
  await stilmall();if(!lager){el.innerHTML=ram(null);await hamta().catch(e=>console.warn('profile',e))}else hamta().then(R=>{if(!dod&&R.length!=antal)allt()}).catch(()=>{});if(dod)return;
  const q=s=>el.querySelector(s);
  const bak=()=>{const a=q('.topp a');if(a)a.onclick=e=>{if(history.length>1){e.preventDefault();history.back()}}};
- if(lager&&!lager.length&&!lager.brast){el.innerHTML=ram(null);bak();q('.tid').remove();q('.inn').innerHTML=`<section class="tomt"><div class="prat fri">${bubbla({min:'lugn',text:'Your stats land here. Play a few games on chess.com, and I\'ll run the numbers.'})}</div></section>`;lager=null;return}
+ if(lager&&!lager.length&&!lager.brast){el.innerHTML=ram(null);bak();q('.tid').remove();q('.inn').innerHTML=`<section class="tomt"><div class="prat fri">${bubbla({min:'lugn',text:'Your stats land here. Play a few games, and I\'ll run the numbers.'})}</div></section>`;lager=null;return}
  if(!lager?.length){lager=null;el.innerHTML=ram(null);bak();q('.tid').remove();q('.inn').innerHTML='<div class="tomt"><p>Couldn\'t load the games.</p><button class="gron">Try again</button></div>';q('.gron').onclick=()=>location.reload();return}
  val.tc??=TEMPO.map(([k])=>[k,lager.filter(x=>x.tc==k).length]).sort((a,b)=>b[1]-a[1])[0][0];
  const stada=()=>{stang.forEach(f=>f());stang=[]};

@@ -1,0 +1,33 @@
+# Puts the browser version on GitHub Pages. In a fork: Settings, Pages, Source: GitHub Actions, then run this by hand.
+name: Browser version
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+jobs:
+  pages:
+    if: ${{ github.event_name == 'workflow_dispatch' || (!github.event.repository.private && !github.event.repository.fork) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.ut.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node skript/bygg-ut.mjs webb
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ut
+      - id: ut
+        uses: actions/deploy-pages@v4

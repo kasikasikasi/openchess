@@ -1,10 +1,10 @@
 // Everything that is saved. Same key and fields as from the start: add fields in blank(), never rename them.
 // Always saved on the phone, and on the server too when there is one.
-import {AGARE,HEMMA} from './agare.js';
+import {AGARE,HEMMA,WEBB} from './agare.js';
 // Empty for the owner. The server writes a friend's name into the page head, and then everything is saved under that name.
 export const VAN=globalThis.document?.querySelector?.('meta[name=vem]')?.content||'';
 export const KEY='tankforst1'+(VAN?':'+VAN.toLowerCase():'');
-const blank=()=>({v:1,t:0,rating:null,play:900,n:0,skill:{},done:{},exam:{},solved:0,seen:[],miss:[],games:[],hist:[],notes:[],errs:{},days:[],day:null,live:null,d3:{play:false,learn:false},coach:true,val:{},lage:{n:0,bra:0,typ:{},sedda:[]},pj:'rom',cc:VAN||AGARE.cc,
+const blank=()=>({v:1,t:0,rating:null,play:900,n:0,skill:{},done:{},exam:{},solved:0,seen:[],miss:[],games:[],hist:[],notes:[],errs:{},days:[],day:null,live:null,d3:{play:false,learn:false},coach:true,val:{},lage:{n:0,bra:0,typ:{},sedda:[]},pj:'rom',cc:VAN||AGARE.cc,kalla:'chess',
  // second round
  kurs:{},     // lesson id: {n: times, b: best number right, av: number of steps, t: day}
  rep:[],      // what comes back: {l: lesson id, i: the step's place, d: the day it is due, n: how many times it stuck}
@@ -44,7 +44,7 @@ async function franServern(igen=true){const r=await fetch('/api/framsteg?sag='+s
  // Someone else is logged in than the page was built for. Throw away the cached page and start over, don't touch anything saved.
  if(typeof x?.vem=='string'&&x.vem!=VAN){if(sessionStorage.getItem('bytt')!=x.vem){sessionStorage.setItem('bytt',x.vem);for(const k of await caches.keys())if(k!='schack-media')await caches.delete(k);location.reload()}return}plats.server=true;if(x?.json)tar(x);ut=tillServern;if(S.t&&(forsta||smutsig)){smutsig=true;skicka()}}
 let kopplar=null,senast=0;
-export const koppla=()=>kopplar??=(async()=>{senast=Date.now();
+export const koppla=()=>WEBB?Promise.resolve():kopplar??=(async()=>{senast=Date.now();
  try{await franServern()}catch(e){console.warn('server',e)}})().finally(()=>{kopplar=null});
 // The app comes to the front again, or the network is back: fetch what was done on another device.
 const igen=()=>{if(!document.hidden&&(!ut||Date.now()-senast>20e3))koppla()};

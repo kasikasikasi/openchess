@@ -1,5 +1,7 @@
 // The list of games under Review. Shows what is saved right away and fetches the new ones in the background.
 import {S} from './lager.js';
+import {WEBB} from './agare.js';
+import {PLATS} from './kallor.js';
 import {topp,esc} from './scen.js';
 import {marke} from './marken.js';
 import {ansikte} from './coach.js';
@@ -18,8 +20,8 @@ export async function lista(el){let dod=false;await stilmall();const L=senaste()
   const hoger=p.status=='klar'&&K?.precision?.[me]!=null?`<span class="gl-tal">${K.precision[me].toFixed(1)}</span>`:'';
   return`<li><a href="#genomgang-${encodeURIComponent(p.id)}" class="gl-rad ${k} ${p.status}" >${bild('',me,true)}<span class="gl-t"><b><span>${esc(mot)}</span>${han.rating?`<em>${han.rating}</em>`:''}</b><span class="gl-u"><strong>${ut}</strong>${hur}</span><span class="gl-m">${tid(p)?`<em>${tid(p)}</em>`:''}${p.status=='ko'?'<span class="gl-ko">Reviewing</span>':m('briljant')+m('stark')+m('blunder')}</span></span>${hoger}</a></li>`};
  // The watcher at the top: the server reads chess.com every 30 seconds while the page is open. The ring fills up until the next check and spins while it runs.
- let snart=0,kollar=false,nytt=0,brast=false;const VAR=30e3,vakt=()=>`<div class="gl-vakt" role="status"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle class="tid" cx="16" cy="16" r="13" pathLength="1"/><path d="M11 16.4l3.6 3.5 6.6-7.2"/></svg><span></span></div>`;
- function vakta(){const v=el.querySelector('.gl-vakt');if(!v)return;const n=Date.now(),laget=nytt>n?'nytt':kollar?'kollar':brast?'brast':'';v.dataset.lage=laget;const t=laget=='nytt'?'New game!':brast?navigator.onLine===false?'No connection. Trying again.':'Chess.com isn\'t answering. Trying again.':'Checking chess.com every 30 seconds',s=v.querySelector('span');if(s.textContent!=t)s.textContent=t;
+ let snart=0,kollar=false,nytt=0,brast=false;const VAR=WEBB?60e3:30e3,vakt=()=>`<div class="gl-vakt" role="status"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle class="tid" cx="16" cy="16" r="13" pathLength="1"/><path d="M11 16.4l3.6 3.5 6.6-7.2"/></svg><span></span></div>`;
+ function vakta(){const v=el.querySelector('.gl-vakt');if(!v)return;const n=Date.now(),laget=nytt>n?'nytt':kollar?'kollar':brast?'brast':'';v.dataset.lage=laget;const t=laget=='nytt'?'New game!':brast?navigator.onLine===false?'No connection. Trying again.':`${PLATS[S.kalla]} isn't answering. Trying again.`:`Checking ${PLATS[S.kalla]} every ${WEBB?'minute':'30 seconds'}`,s=v.querySelector('span');if(s.textContent!=t)s.textContent=t;
   if(snart&&v.dataset.snart!=snart){v.dataset.snart=snart;const r=v.querySelector('.tid');r.style.animation='none';r.getBoundingClientRect();r.style.animation='';r.style.animationDelay=`${Math.min(0,snart-n-VAR)}ms`}}
  function rita(D){if(dod)return;let forra='';const G=[];for(const p of D.partier){const d=dagen(p.slutade);if(d!=forra)G.push([d,[]]);forra=d;G.at(-1)[1].push(p)}const klara=D.partier.filter(p=>p.status=='klar').length,y=scrollY;
   el.innerHTML=`${topp({titel:'Review',jag:true,hoger:`<a class="kn" href="#installningar" aria-label="Settings">${ik('kugge',24)}</a>`})}<div class="sida gl">
@@ -33,7 +35,7 @@ ${G.map(([d,P])=>`<section><h2>${d}</h2><ul class="gl-lista">${P.map(rad).join('
   d.querySelector('form').onsubmit=async e=>{e.preventDefault();if(!t.value.trim())return t.focus();const b=d.querySelector('.gron');b.disabled=true;f.hidden=true;try{const id=await laggTill(t.value);bort();location.hash='genomgang-'+encodeURIComponent(id)}catch(x){b.disabled=false;f.textContent=/^\d|fetch|timeout|abort/i.test(x.message)?'That didn\'t work right now. Try again in a while.':x.message;f.hidden=false}}}
  let stang=null,T=0;
  // Games the server has analyzed but nobody has put into words yet: do it here, one at a time, so the list fills in.
- let fyller=false;async function fyll(D){if(fyller||!server())return;fyller=true;for(const p of D.partier.filter(p=>p.status=='klar'&&!p.kort).slice(0,8)){await new Promise(r=>setTimeout(r,60));if(dod)break;try{await parti(p.id,{levande:()=>!dod})}catch{continue}if(dod)break;const li=el.querySelector(`a[href="#genomgang-${encodeURIComponent(p.id)}"]`)?.closest('li'),ny=senaste()?.partier.find(x=>x.id==p.id);if(li&&ny?.kort)li.outerHTML=rad(ny)}fyller=false}
+ let fyller=false;async function fyll(D){if(fyller||!server())return;fyller=true;for(const p of D.partier.filter(p=>p.status=='klar'&&!p.kort).slice(0,8)){await new Promise(r=>setTimeout(r,60));if(dod)break;const li=()=>el.querySelector(`a[href="#genomgang-${encodeURIComponent(p.id)}"]`)?.closest('li');if(WEBB&&li())li().outerHTML=rad({...p,status:'ko'});try{await parti(p.id,{levande:()=>!dod})}catch{continue}if(dod)break;const ny=senaste()?.partier.find(x=>x.id==p.id);if(li()&&ny?.kort)li().outerHTML=rad(ny)}fyller=false}
  // If something is being analyzed it shows as soon as it's done. Otherwise we look again the next time the server has read chess.com.
  let bild0='',sedda=null,pingad=0;const visa=D=>{if(dod||!D)return;const n=Date.now(),nya=sedda?D.partier.filter(p=>!sedda.has(p.id)):[];sedda=new Set(D.partier.map(p=>p.id));kollar=false;brast=!!D.fel;snart=D.snart;if(nya.length){nytt=n+5000;setTimeout(vakta,5050)}
   const b=JSON.stringify([D.partier,D.tips,D.lokal],(k,v)=>k=='raknat'?undefined:v);if(b!=bild0){bild0=b;rita(D);fyll(D);for(const p of nya)el.querySelector(`a[href="#genomgang-${encodeURIComponent(p.id)}"]`)?.classList.add('ny')}else vakta();if(!D.lokal)sen(D)};

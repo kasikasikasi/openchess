@@ -11,7 +11,7 @@ import {spela as lat,draget} from './ljud.js';
 import {parti,harParti,stilmall} from './partier.js';
 import * as E from './engine.js';
 import {glidByt} from './glid.js';
-import {AGARE} from './agare.js';
+import {AGARE,WEBB} from './agare.js';
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),stor=s=>s[0].toUpperCase()+s.slice(1);
 export const ORDET={briljant:'Brilliant',stark:'Great',klurig:'Tricky',bast:'Best',utmarkt:'Excellent',bra:'Good',bok:'Book',tvingat:'Forced',slarvigt:'Inaccuracy',misstag:'Mistake',miss:'Miss',blunder:'Blunder'};
 const AR={briljant:'is brilliant',stark:'is a great move',klurig:'is tricky',bast:'is best',utmarkt:'is excellent',bra:'is good',bok:'is book',tvingat:'is forced',slarvigt:'is an inaccuracy',misstag:'is a mistake',miss:'is a miss',blunder:'is a blunder'};
@@ -30,7 +30,7 @@ const linje=pv=>(pv||[]).slice(0,7);
 export function granskning(el,id){let dod=false,o=null,egen=null,P=null,G=null,D=null,me='w';
  const levande=()=>!dod,av=()=>{dod=true;tangent&&removeEventListener('keydown',tangent);o?.slut();if(el.isConnected){tyst();document.body.classList.remove('spelar')}};let tangent=null;
  document.body.classList.add('spelar');
- (async()=>{await stilmall();if(AGARE.egen)egen=await import('./egen.js').catch(()=>null);if(dod)return;
+ (async()=>{await stilmall();if(AGARE.egen&&!WEBB)egen=await import('./egen.js').catch(()=>null);if(dod)return;
   if(!harParti(id)){el.innerHTML=`<div class="gr">${topp({titel:'Game Review',stang:'#granska'})}<div class="gr-vanta"><div class="huvud">${ansikte('tanker')}</div><i class="gr-last"></i><p hidden>I'm working through the game.</p></div></div>`}
   try{P=await parti(id,{levande,framsteg:v=>{const m=el.querySelector('.gr-last');if(m){m.classList.add('mats');m.nextSibling.hidden=false;m.style.setProperty('--v',(v*100).toFixed(1)+'%')}}})}catch(e){if(dod)return;console.warn('review',e);el.innerHTML=`<div class="gr">${topp({titel:'Game Review',stang:'#granska'})}<div class="gr-vanta"><div class="huvud">${ansikte('oj')}</div><p>${esc(e.message&&!/^\d|fetch|undefined|null/.test(e.message)?e.message:'Couldn\'t load the game right now.')}</p><a class="gra" href="#granska">Back to the list</a></div></div>`;return}
   if(dod||!P)return;G=P.g;D=G.drag;me=P.me;oversikt()})();
