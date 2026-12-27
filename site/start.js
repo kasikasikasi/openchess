@@ -22,11 +22,13 @@ const HEM={bibliotek:'lar',oppning:'lar',lektion:'lar',prov:'lar',repetera:'lar'
 // The tabs switch at once, everything else slides.
 const djup=n=>n=='oppning'?2:n in HEM?1:0;let forra=null;
 function glid(till,gor){const fran=forra;forra=till;return fran==null||djup(fran)==djup(till)?gor():glidByt(djup(till)>djup(fran)?'in':'ut',gor)}
+// If a new version goes live while the app is open, old and new files can mix. Then everything reloads once, by itself.
+const omstart=()=>{try{const k='tankforst-om';if(!navigator.onLine||Date.now()-(+sessionStorage.getItem(k)||0)<20000)return false;sessionStorage.setItem(k,Date.now())}catch{return false}location.reload();return true};
 async function vag(){const id=++vy,h=location.hash.slice(1)||'lar',k=h.indexOf('-'),a=k<0?h:h.slice(0,k),x=k<0?'':decodeURIComponent(h.slice(k+1)),namn=VYER[a]?a:a=='oppningar'?'bibliotek':'lar';nu=h;
- let m;try{m=await VYER[namn]()}catch(e){console.error(e);app.innerHTML='<div class="sida"><p>The page couldn\'t load. Check your connection and try again.</p><button class="gron">Reload</button></div>';app.querySelector('button').onclick=()=>location.reload();return}
+ let m;try{m=await VYER[namn]()}catch(e){console.error(e);if(id!=vy||omstart())return;app.innerHTML='<div class="sida"><p>The page couldn\'t load. Check your connection and try again.</p><button class="gron">Reload</button></div>';app.querySelector('button').onclick=()=>location.reload();return}
  if(id!=vy)return;await glid(namn,async()=>{
  if(id!=vy)return;slut?.();slut=null;document.body.classList.remove('spelar','pa-vag');const flik=HEM[namn]??namn;nav.innerHTML=FLIK.map(([k,n,i])=>`<a href="#${k}" class="${k==flik?'pa':''}" ${k==flik?'aria-current="page"':''}>${ik(i,26)}${n}</a>`).join('');scrollTo(0,0);
- let s=null;try{s=await m(behallare(id),x)||null}catch(e){console.error(e);if(id==vy)app.innerHTML='<div class="sida"><p>Something went wrong here.</p><a class="gron" href="#lar">To the path</a></div>'}if(typeof s!='function')s=s?.slut||null;if(id==vy)slut=s;else s?.()})}
+ let s=null;try{s=await m(behallare(id),x)||null}catch(e){console.error(e);if(id==vy&&!omstart())app.innerHTML='<div class="sida"><p>Something went wrong here.</p><a class="gron" href="#lar">To the path</a></div>'}if(typeof s!='function')s=s?.slut||null;if(id==vy)slut=s;else s?.()})}
 addEventListener('hashchange',vag);
 vidByte(()=>{tema();if(!document.body.classList.contains('spelar'))vag()});
 // The key from the home screen link should not stay in the address.
@@ -34,7 +36,9 @@ if(/[?&](n|in)\b/.test(location.search))history.replaceState(null,'',location.pa
 const boot=async()=>{const k=koppla();if(!localStorage.getItem(KEY))await Promise.race([k,new Promise(r=>setTimeout(r,1500))]);if(AGARE.egen&&!S.cc&&!location.hash)history.replaceState(null,'','#valkommen');vag();setTimeout(()=>E.init(),600);const nya=()=>document.hidden||import('./partier.js').then(m=>m.kollaTyst()).catch(()=>{});k.then(nya,()=>{});document.addEventListener('visibilitychange',nya)};
 boot();
 // A new version takes over when the app is opened or put away, never in the middle of a lesson.
-if('serviceWorker'in navigator&&(HEMMA.test(location.hostname)||/[?&]sw\b/.test(location.search)))(async()=>{const W=navigator.serviceWorker,hade=!!W.controller,t0=Date.now();let bytt=false;W.addEventListener('controllerchange',()=>{if(hade&&!bytt){bytt=true;location.reload()}});
+if('serviceWorker'in navigator&&(HEMMA.test(location.hostname)||/[?&]sw\b/.test(location.search)))(async()=>{const W=navigator.serviceWorker;let hade=!!W.controller;const t0=Date.now();let bytt=false;
+ // The first time, the cache takes over the page that is already open. After that, every change means a new version.
+ W.addEventListener('controllerchange',()=>{if(hade&&!bytt){bytt=true;location.reload()}hade=true});
  const r=await W.register('sw.js',{updateViaCache:'none'}),byt=()=>{if(hade&&r.waiting&&!document.body.classList.contains('spelar'))r.waiting.postMessage('byt')};byt();r.addEventListener('updatefound',()=>{const w=r.installing;w?.addEventListener('statechange',()=>{if(w.state=='installed'&&(Date.now()-t0<9000||document.hidden))byt()})});
  document.addEventListener('visibilitychange',()=>document.hidden?byt():r.update().catch(()=>{}))})().catch(()=>{});
 export {tema};

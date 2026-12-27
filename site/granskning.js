@@ -139,9 +139,9 @@ ${G.oppning?`<hr><p class="gr-opp">${marke('bok',25)}<span>${esc(G.oppning)}</sp
   // The bubble keeps its text and grows by a line where the moves light up one at a time.
   async function visaRad(franBast){const d=D[i],t=++tur;lage=franBast?'visaBast':'visa';talN++;clearTimeout(talT);const c=new Chess(franBast?d.fore:d.fen),L=[];let pv=linje(franBast?d.bast.pv:efterDraget(d));for(const u of pv)try{const m=c.move(mv(u));L.push(m)}catch{break}
    const rad=document.createElement('div'),b=o.q('.bubbla');rad.className='rad gr-linje';rad.innerHTML=L.map((m,k)=>`<span data-k="${k}">${m.color=='w'||!k?`${+m.before.split(' ')[5]}${m.color=='w'?'.':'…'} `:''}${figur(sv(m.san),m.color)}</span>`).join('');knappar();
-   b.querySelector('.mer')?.remove();b.querySelector('.gr-linje')?.remove();b.append(rad);if(!lagom(b))b.querySelector('p')?.remove();
+   b.querySelector('.mer')?.remove();b.querySelector('.gr-linje')?.remove();b.append(rad);if(!lagom(b)){rad.classList.add('en');if(!lagom(b)){b.querySelector('p')?.remove();lagom(b)}}
    if(franBast){o.satt(d.bast.lan&&L[0].after,{last:[L[0].from,L[0].to]})}else o.satt(d.fen,{last:sist(i)});
-   for(const[k,m]of L.entries()){if(!(franBast&&!k)){await wait(k>(franBast?1:0)?820:200);if(dod||t!=tur)return;draget(m);o.satt(m.after,{last:[m.from,m.to]})}o.q('.gr-linje .pa')?.classList.remove('pa');o.q(`.gr-linje [data-k="${k}"]`)?.classList.add('pa')}}
+   for(const[k,m]of L.entries()){if(!(franBast&&!k)){await wait(k>(franBast?1:0)?820:200);if(dod||t!=tur)return;draget(m);o.satt(m.after,{last:[m.from,m.to]})}o.q('.gr-linje .pa')?.classList.remove('pa');const n=o.q(`.gr-linje [data-k="${k}"]`);n?.classList.add('pa');if(n&&rad.classList.contains('en'))rad.scrollTo({left:n.offsetLeft-rad.offsetLeft-(rad.clientWidth-n.offsetWidth)/2,behavior:'smooth'})}}
 
   /* ---- the hint ---- */
   function tips(){const d=tipset(D[i]);tur++;lage='tips';const u=d.bast.lan,s=u.slice(0,2),p=new Chess(d.fore).get(s),san=d.bast.san||'',mer=san.includes('#')?' It\'s mate in one.':san.includes('+')?' Start with the checks.':san.includes('x')?' There\'s something to take.':'';knappar();
