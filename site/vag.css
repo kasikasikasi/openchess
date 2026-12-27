@@ -1,0 +1,90 @@
+/* The path, the openings page and the settings. The colors come from the section's --farg and the base in bas.css. */
+
+/* ---------- the path ---------- */
+.vag{--u:90px;--s:calc(var(--u)*.805);position:fixed;inset:0;overflow:hidden;background:var(--canvas)}
+.vag .rull{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+.vag .bana{position:relative;padding:calc(var(--ovan) + var(--s)*.6 + var(--luft,0px)) 0 calc(var(--nedan) + 52px);overflow:hidden;display:flex;flex-direction:column}
+.vag .bana,.vag .avsnitt,.vag .yta,.vag{transition:none!important}
+.vag .avsnitt{--ton-ruta:color-mix(in srgb,var(--farg) 17%,var(--canvas));--dim:color-mix(in srgb,var(--farg) 58%,#1d1613);--dim-kant:color-mix(in srgb,var(--farg) 40%,#120e0b);--dim-ik:.34;--full:color-mix(in srgb,var(--farg) 90%,#fff);--full-kant:color-mix(in srgb,var(--farg) 62%,#120d0a);
+position:relative;margin:calc(var(--s)*-1) 0;padding:var(--s) 0;pointer-events:none;flex:none;height:calc(var(--s)*(var(--rader) + 2));content-visibility:auto}
+:root[data-tema=ljus] .vag .avsnitt{--ton-ruta:color-mix(in srgb,var(--farg) 14%,var(--canvas));--dim:color-mix(in srgb,var(--farg) 42%,#f1eadd);--dim-kant:color-mix(in srgb,var(--farg) 62%,#d9cfbf);--dim-ik:.86;--full:var(--farg);--full-kant:color-mix(in srgb,var(--farg) 70%,#1d1613)}
+.vag .yta{position:relative;height:calc(var(--s)*var(--rader));width:calc(var(--u)*4);left:50%;margin-left:calc(var(--u)*-2)}
+.vag .falt{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:var(--ton-ruta)}
+.vag .falt .bred{display:none}@media(min-width:760px){.vag .falt .bred{display:block}}
+.vag .ruta,.vag .staty,.vag .skarv{position:absolute;left:calc(50% + var(--x,0)*var(--u));top:calc(var(--y,.5)*var(--s))}
+.vag .ruta{width:calc(var(--u)*1.4667);height:calc(var(--u)*1.3333);margin:calc(var(--u)*-.6) 0 0 calc(var(--u)*-.7333);border:0;padding:0;background:none;pointer-events:none;outline:none}
+.vag .ruta svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.vag .traff{fill:transparent;pointer-events:auto;cursor:pointer}
+.vag .djup{fill:var(--dim-kant)}.vag .dim{fill:var(--dim)}.vag .full{fill:var(--full);opacity:0}.vag .ljus{fill:none;stroke:#ffffff24;stroke-width:1.2;opacity:0}
+.vag .lock{position:absolute;inset:0;transition:transform .09s ease-out}
+.vag .ruta .lock>.ik{inset:auto;left:50%;top:45%;width:calc(var(--u)*.533);height:calc(var(--u)*.533);transform:translate(-50%,-50%);color:#fffdf6;opacity:var(--dim-ik)}
+.vag .ruta.prov .lock>.ik{width:calc(var(--u)*.7);height:calc(var(--u)*.7)}
+.vag .ruta:active .lock,.vag .ruta.vald .lock{transform:translateY(calc(var(--u)*.055))}
+.vag .ruta:focus-visible .ljus{stroke:var(--ink);stroke-width:3;opacity:1}
+.vag .gjord .full,.vag .gjord .ljus{opacity:1}.vag .gjord .djup{fill:var(--full-kant)}.vag .ruta.gjord .lock>.ik{opacity:1}.vag .ruta.prov .lock>.ik{color:#e9bd62;opacity:.62}.vag .ruta.prov.gjord .lock>.ik,.vag .ruta.prov.nasta .lock>.ik{color:#ffe09a;opacity:1}
+/* as on chess.com: the next square is the brightest on the path, and the sign has a golden glow behind it */
+.vag .nasta .full{opacity:1;fill:color-mix(in srgb,var(--farg) 78%,#fff);fill:oklch(from var(--farg) calc(l + .13) calc(c*1.12) h)}.vag .nasta .ljus{opacity:1;stroke:#ffffff40;stroke-width:1.2}.vag .nasta .djup{fill:color-mix(in srgb,var(--farg) 88%,#120d0a)}.vag .ruta.nasta .lock>.ik{opacity:1}
+.vag .hopp .full,.vag .hopp .ljus{opacity:1}.vag .hopp .djup{fill:var(--full-kant)}.vag .ruta.hopp .lock>.ik{opacity:1}
+.vag .fylls .full,.vag .fylls .djup,.vag .fylls .ik{transition:opacity .35s,fill .35s}.vag .fylls .lock{animation:fylls .5s cubic-bezier(.3,1.5,.5,1)}
+/* as on chess.com: the square turns white first, then the color sinks in */
+.vag .blixt{position:absolute;inset:0;opacity:0;fill:#fffdf6}.vag .fylls .blixt{animation:blixt .95s ease-in-out both;z-index:2}@keyframes blixt{25%,45%{opacity:1}100%{opacity:0}}
+@keyframes fylls{0%{transform:none}30%{transform:translateY(5px) scale(.96)}60%{transform:translateY(-5px) scale(1.04)}}
+.vag .ruta:not(.gjord) .alltratt{display:none}.vag .fylls .alltratt{animation:market .35s .25s cubic-bezier(.3,1.7,.5,1) both}@keyframes market{from{transform:scale(0)}}
+.vag .alltratt{position:absolute;left:73%;top:12%;width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 2.5px var(--canvas)}.vag .alltratt svg{position:static!important;display:block}
+.vag .staty{width:calc(var(--u)*.74);height:auto;transform:translate(-50%,-76%);pointer-events:none;-webkit-user-drag:none;user-select:none}
+.vag .skarv{transform:translate(-50%,-42%);width:calc(var(--u)*3.6);display:grid;justify-items:center;gap:5px;text-align:center;font:800 30px/1.1 var(--display);letter-spacing:-.01em;color:var(--ink)}.vag .skarv small{font:600 16px/1.2 var(--text);letter-spacing:0}
+.vag .skylt{position:absolute;left:50%;top:0;z-index:3;pointer-events:none;transition:opacity .33s linear}.vag .skylt.borta{opacity:0}
+.vag .skylt b{position:absolute;left:0;bottom:-3px;transform:translateX(-50%);background:var(--bubbla);color:var(--on-bubbla);font:700 25px/1 var(--display);padding:10px 16px 12px;border-radius:8px;box-shadow:0 0 22px 5px #ffc65a5c,0 3px 10px #0005;animation:gung 2.4s ease-in-out infinite}
+.vag .skylt b::after{content:"";position:absolute;left:50%;bottom:-7px;width:18px;height:8px;margin-left:-9px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
+@keyframes gung{50%{transform:translate(-50%,-5px)}}
+
+/* what lies on top */
+.vag .ovan,.vag .nedan{will-change:transform;position:absolute;inset-inline:0;z-index:5;pointer-events:none}.vag .ovan>*,.vag .nedan>*{max-width:560px;margin-inline:auto}
+.vag .ovan{top:0;padding-bottom:22px;--ov:color-mix(in srgb,var(--canvas) 88%,#000)}:root[data-tema=ljus] .vag .ovan{--ov:var(--canvas)}.vag .ovan .topp{max-width:none;background:color-mix(in srgb,color-mix(in srgb,var(--surface) 88%,var(--ink) 3%) 86%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}.vag .ovan::before{content:"";position:absolute;inset:0;z-index:-1;max-width:none;background:linear-gradient(var(--ov) 45%,color-mix(in srgb,var(--ov) 80%,transparent) 76%,transparent)}
+.vag .ovan a,.vag .ovan .bubbla{pointer-events:auto}.vag .ovan h1{display:flex;align-items:center;justify-content:center;gap:9px}.vag .ovan h1 .ik{color:var(--ton)}
+.vag .ovan .prat{padding:14px 18px 0 12px;grid-template-columns:76px 1fr}.vag .ovan .huvud{width:76px;height:80px;margin-bottom:0}.vag .ovan .bubbla{margin-bottom:0;animation:tona .25s .5s linear both}
+.vag .nedan{bottom:0;padding-bottom:calc(var(--flikar) + var(--botten))}
+.vag .nedan .ton{position:absolute;inset:-70px 0 0;max-width:none;opacity:0;transition:opacity .35s;--t:color-mix(in srgb,var(--farg) 20%,var(--canvas));background:linear-gradient(transparent,color-mix(in srgb,var(--t) 45%,transparent) 40px,color-mix(in srgb,var(--t) 88%,transparent) 84px,var(--t) 112px)}.vag .nedan .ton.pa{opacity:1}
+.vag .nedan .rad{position:relative;display:flex;align-items:end;justify-content:space-between;gap:12px;padding:0 14px 23px 16px;min-height:52px}
+.vag .nedan h2{font-size:26px;font-weight:800;line-height:1.1;padding-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:opacity .2s}.vag .nedan h2.tyst{opacity:0}
+.vag .hit{position:absolute;right:16px;bottom:72px;width:48px;height:48px;border:0;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 14%,var(--canvas));color:var(--ink);box-shadow:inset 0 1px 0 #ffffff12,0 1px 3px #0000003d;opacity:0;transform:translateY(8px);transition:opacity .18s,transform .18s;visibility:hidden}.vag .hit.pa{opacity:1;transform:none;pointer-events:auto;visibility:visible}.vag .hit.ner svg{transform:rotate(180deg)}
+.vag .nedan .knappar{position:relative;display:flex;gap:10px;padding:0 12px 5px}.vag .nedan .knappar::before{content:"";position:absolute;z-index:-1;inset:-15px -50vw calc(-1*(var(--flikar) + var(--botten)));background:color-mix(in srgb,var(--ink) 3.5%,transparent)}.vag .nedan .knappar>*{pointer-events:auto}.vag .nedan .gron{flex:1;min-height:57px;font-size:25px}.vag .nedan .lista-k{width:56px;background:color-mix(in srgb,var(--ink) 11%,transparent);box-shadow:inset 0 1px 0 #ffffff12,0 1px 3px #00000033;text-shadow:none;min-height:57px;padding:0;flex:none}
+.pa-vag nav.flikar{background:none}
+
+/* the bubble at a square */
+.vag .info{position:absolute;z-index:4;background:var(--bubbla);color:var(--on-bubbla);border-radius:14px;padding:14px 14px 15px;display:grid;grid-template-columns:1fr auto;gap:12px 10px;align-items:baseline;box-shadow:0 8px 26px #0007;animation:info .16s cubic-bezier(.2,1.2,.4,1)}
+.vag .info.over{transform:translateY(-100%);transform-origin:var(--pil) 0}.vag .info.under{transform-origin:var(--pil) 0}@keyframes info{from{opacity:0;scale:.9}}
+.vag .info::after{content:"";position:absolute;left:calc(var(--pil) - 11px);width:22px;height:11px;background:inherit}.vag .info.over::after{top:calc(100% - 1px);clip-path:polygon(0 0,100% 0,50% 100%)}.vag .info.under::after{bottom:calc(100% - 1px);clip-path:polygon(0 100%,100% 100%,50% 0)}
+.vag .info b{font:700 19px/1.2 var(--display);letter-spacing:-.01em}.vag .info span{font:600 16px/1.2 var(--text);color:var(--on-bubbla-2);font-variant-numeric:tabular-nums}
+.vag .info button{grid-column:1/-1;min-height:46px;border:0;border-radius:11px;background:var(--farg);color:#fff;font:700 19px/1 var(--display);box-shadow:inset 0 1px 0 #ffffff26,inset 0 -1.5px 0 #0000002b;transition:filter .08s}.vag .info button:active{filter:brightness(.84)}
+
+/* the drawer above the list button */
+.vag .lada{position:absolute;inset:0 0 calc(var(--flikar) + var(--botten) + 77px);z-index:6;overflow:hidden}.vag .lada .bak{position:absolute;inset:calc(var(--ovan) - 18px) 0 0;background:#120f0c99;animation:tona .18s}
+.vag .ark{position:absolute;left:50%;bottom:0;width:min(100%,560px);transform:translateX(-50%);max-height:calc(100% - 60px);overflow-y:auto;overscroll-behavior:contain;padding:12px;background:var(--canvas);border-radius:18px 18px 0 0;animation:ark .22s cubic-bezier(.2,.9,.3,1)}
+@keyframes ark{from{transform:translate(-50%,60px);opacity:0}}.vag .lada.ut{opacity:0;transition:opacity .18s}
+.vag .ark .lista:not(.avsnitten)>li>*{justify-content:center;gap:11px;background:var(--raised);min-height:56px}.vag .ark .lista:not(.avsnitten) .t{flex:none}.vag .ark .lista .ik{color:var(--ton)}.vag .ark .lista .t{font:600 19px/1.2 var(--display)}.vag .ark .sek{padding:16px 4px 4px;font:700 17px/1.2 var(--display);color:var(--ink-2)}.vag .ark .sek:first-child{padding-top:4px}.vag .prick{width:36px;flex:none}.vag .prick svg{display:block;width:100%;overflow:visible}.vag .prick .full{opacity:1;fill:color-mix(in srgb,var(--farg) 90%,#fff)}.vag .prick .djup{fill:color-mix(in srgb,var(--farg) 62%,#120d0a)}
+
+/* ---------- the openings ---------- */
+.bibl .topp,.inst .topp{position:sticky;top:0;background:var(--canvas);z-index:5}.bibl>.topp,.inst>.topp{max-width:560px;margin:auto}
+.bibl .sida{gap:26px;padding-top:8px}.bibl section{display:grid;gap:12px}
+.flikar2{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border-radius:12px;padding:3px}.flikar2 button{border:0;background:none;border-radius:10px;height:44px;font:600 17px/1 var(--text);color:var(--ink-3)}.flikar2 [aria-selected=true]{background:var(--raised);color:var(--ink)}
+.bibl .plats{display:grid;gap:26px}
+.hurlangt{display:grid;gap:9px}.hurlangt b{font:600 19px/1.2 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums}.hurlangt i{height:12px;border-radius:6px;background:var(--raised);position:relative;overflow:hidden}.hurlangt i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--v);background:#5fae3a;border-radius:6px}
+.opp{display:grid;grid-template-columns:1fr 1fr;gap:22px 16px}.opp a{position:relative;display:grid;gap:9px;align-content:start;text-decoration:none;transition:transform .08s}.opp a:active{transform:scale(.97)}.opp b{font:600 17px/1.2 var(--display);letter-spacing:-.01em;text-wrap:balance}
+.opp .ram{position:relative;display:block;border-radius:12px}.opp .klar .ram{box-shadow:0 0 0 4px #5fae3a}.opp .nasta .ram{box-shadow:0 0 0 4px var(--ton)}.opp .gjord{position:absolute;right:-10px;top:-12px;height:44px;border-radius:50%;box-shadow:0 0 0 4px var(--canvas)}.gjord svg{display:block}
+.mini{position:relative;display:block;aspect-ratio:1;border-radius:9px;overflow:hidden;background:repeating-conic-gradient(var(--dk) 0 25%,var(--lt) 0 50%) 0 0/25% 25%}.mini i{position:absolute;width:12.5%;height:12.5%}.mini svg{display:block;width:100%;height:100%;transform:scale(1.08)}
+.rader{display:grid}.rader a{display:grid;grid-template-columns:72px 1fr 34px;gap:14px;align-items:center;padding:10px 0;text-decoration:none;content-visibility:auto;contain-intrinsic-size:auto 92px}.rader a+a{border-top:1px solid var(--line)}.rader .mini{border-radius:7px}.rader .t{display:grid;gap:4px;min-width:0}.rader b{font:600 18px/1.2 var(--display);letter-spacing:-.01em}.rader .t span{color:var(--ink-3);font-size:16px;font-variant-numeric:tabular-nums}.rader>a>.ik{color:var(--ink-3);justify-self:center}.rader .klar .mini{box-shadow:0 0 0 3px #5fae3a}
+.oppdrag{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}.oppdrag .kn{color:var(--ink-2)}.oppdrag .kn:disabled{opacity:.3}.oppdrag .drag{display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;height:46px;position:relative}.oppdrag .drag::-webkit-scrollbar{display:none}.oppdrag .drag span{flex:none;color:var(--ink-3);font:500 18px/1 var(--text);padding:0 1px 0 12px}.oppdrag .drag button{flex:none;border:0;background:none;height:44px;padding:0 6px;font:700 18px/1 var(--text);color:var(--ink);opacity:1}.oppdrag .drag .pa{box-shadow:inset 0 -3px 0 var(--ton)}
+.bubbla .egna{font-weight:600;margin-top:6px}
+.ark-bak{position:absolute;inset:0;z-index:20;background:#120f0c99;display:grid;align-items:end;justify-items:center;animation:tona .18s}.arket{width:min(100%,560px);max-height:78%;display:grid;grid-template-rows:auto auto 1fr;gap:10px;background:var(--canvas);border-radius:18px 18px 0 0;padding:10px 14px calc(12px + var(--botten,0px))}.arket header{display:flex;align-items:center;justify-content:space-between}.arket header b{font:700 20px/1.2 var(--display)}.val-l{overflow-y:auto;overscroll-behavior:contain;display:grid;align-content:start}.val-l button{border:0;background:none;text-align:left;min-height:50px;padding:10px 4px;font:500 17px/1.3 var(--text);color:var(--ink)}.val-l button+button{border-top:1px solid var(--line)}
+.sok{display:flex;align-items:center;gap:10px;height:50px;padding:0 14px;border-radius:12px;background:var(--surface);color:var(--ink-3)}.sok input{flex:1;height:100%;border:0;background:none;outline:none;color:var(--ink);font-size:18px;appearance:none}.sok:focus-within{box-shadow:inset 0 0 0 2px var(--ton)}
+@media(min-width:760px){.bibl .sida{max-width:860px}.bibl>.topp{max-width:860px}.opp{grid-template-columns:repeat(4,1fr);gap:26px 20px}}
+
+/* ---------- the settings ---------- */
+.inst .sida{gap:30px;padding-top:6px}.inst section{display:grid;gap:12px}.inst h2{font-size:19px}
+.reglage{display:grid;background:var(--surface);border-radius:14px;padding:0 16px}.reglage .reg{min-height:60px}.reglage .reg+.reg{border-top:1px solid var(--line)}
+.reglage input.namn{appearance:none;width:0;flex:1;height:44px;padding:0;border:0;border-radius:6px;background:none;text-align:right;font-weight:500;color:var(--ink-2);outline:none;text-overflow:ellipsis}.reglage input.namn::after{content:none}.reglage input.namn:focus{color:var(--ink)}.reglage input.namn::placeholder{color:var(--ink-3)}
+.trio.tva{grid-template-columns:1fr 1fr}.trio.tva button{padding:16px 6px 14px;gap:10px}.trio .par{display:grid;grid-template-columns:1fr 1fr;width:112px;border-radius:9px;overflow:hidden;background:linear-gradient(90deg,var(--dk) 50%,var(--lt) 50%)}.trio .par svg{width:56px;height:56px}
+.lapp{width:112px;height:56px;border-radius:9px;display:grid;grid-template-columns:26px 1fr;gap:6px 9px;padding:0 11px;align-content:center;border:1px solid var(--line-2);background:#211d19}.lapp i{height:10px;border-radius:5px;background:#f3ede2}.lapp i:first-child{grid-row:span 2;height:26px;width:26px;border-radius:50%;background:#d3a067}.lapp i:last-child{width:62%;background:#6b6257}
+.lapp[data-tema=ljus]{background:#f6f2e8}.lapp[data-tema=ljus] i{background:#241f1a}.lapp[data-tema=ljus] i:first-child{background:#8a5a2b}.lapp[data-tema=ljus] i:last-child{background:#b9ae9e}
+.nivakort .stor{font:700 76px/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.nivakort .regel{font-weight:500;font-size:18px}

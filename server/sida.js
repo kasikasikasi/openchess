@@ -1,0 +1,9 @@
+// The login. No code on the page, just one field.
+import {ansikte,stil} from '../site/coach.js';
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+export const sida=({fel='',text='',falt=true}={})=>`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#211d19"><title>Think First</title>${stil}<style>
+@font-face{font-family:Archivo;font-weight:400 800;src:url(/fonts/archivo.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}body{min-height:100dvh;display:grid;place-items:center;padding:24px;background:linear-gradient(#1f1d1b,#2b2723);color:#f3eee2;font:500 18px/1.4 Archivo,system-ui,sans-serif}
+form{width:min(100%,360px);display:grid;gap:14px}.huvud{width:124px;margin:0 auto -6px}.huvud svg{display:block;width:100%;height:auto}h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;text-align:center;margin-bottom:8px}p{text-align:center}
+label{display:grid;gap:6px;font-weight:600}input{height:54px;border:0;border-radius:12px;padding:0 16px;background:#39332d;color:#f3eee2;font:inherit;outline:none}input:focus{box-shadow:0 0 0 2px #d3a067}
+button{height:58px;margin-top:6px;border:0;border-radius:14px;background:linear-gradient(#6fb043,#4f8a3c);color:#fff;font:700 21px/1 Archivo,system-ui,sans-serif;cursor:pointer}button:active{filter:brightness(.88)}.fel{color:#f08072;font-weight:600}</style></head><body><form method="post" action="/logga-in"><div class="huvud">${ansikte(fel?'aj':'glad')}</div><h1>Think First</h1>${fel?`<p class="fel" role="alert">${esc(fel)}</p>`:''}${text?`<p>${esc(text)}</p>`:''}${falt?`<label>Password<input name="losen" type="password" autocomplete="current-password" required autofocus></label><button>Log in</button>`:''}</form></body></html>`;

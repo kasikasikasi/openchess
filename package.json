@@ -1,0 +1,16 @@
+{
+  "name": "think-first",
+  "version": "1.0.0",
+  "description": "Learn chess from your own games: a course, a coach who talks, and a full game review. Self-hosted.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": { "node": ">=22.15" },
+  "scripts": {
+    "start": "node server/start.mjs",
+    "test": "node prov/kolla.mjs",
+    "deploy": "node skript/bygg-ut.mjs && npx wrangler deploy -c server/wrangler.jsonc"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  }
+}
