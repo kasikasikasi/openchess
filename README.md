@@ -6,7 +6,7 @@
 
 **Learn chess from your own games.** A free review of every game you play on chess.com or Lichess, a course where you play every idea, and a Roman coach who talks you through it.
 
-### [Try it in your browser](https://kasikasikasi.github.io/think-first/)
+### [Try it in your browser](https://kasikasikasi.github.io/openchess/)
 
 Nothing to install and no account. Type your username, or open the example game.
 
