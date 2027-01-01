@@ -4,7 +4,7 @@
 
 # Think First
 
-**Learn chess from your own games.** A free review of every game you play on chess.com or Lichess, a course where you play every idea, and a Roman coach who talks you through it.
+**Learn chess from your own games.** A free review of every game you play on chess.com, Lichess or PlayStrategy, a course where you play every idea, and a Roman coach who talks you through it.
 
 ### [Try it in your browser](https://kasikasikasi.github.io/openchess/)
 
@@ -42,13 +42,13 @@ npm install
 npm start
 ```
 
-Open <http://localhost:4000> and type your chess.com or Lichess username. That's it. Your latest ten games come in, the engine goes through them, and new ones show up while the app is open.
+Open <http://localhost:4000> and type your chess.com, Lichess or PlayStrategy username. That's it. Your latest ten games come in, the engine goes through them, and new ones show up while the app is open.
 
 ## What you get
 
 | | In the browser | Run it yourself | + your Claude |
 | --- | :---: | :---: | :---: |
-| Your games from chess.com or Lichess, reviewed on their own | ✓ | ✓ | ✓ |
+| Your games from chess.com, Lichess or PlayStrategy, reviewed on their own | ✓ | ✓ | ✓ |
 | Try your own moves in a review, and the engine plays back | ✓ | ✓ | ✓ |
 | Review any game you paste in | ✓ | ✓ | ✓ |
 | 68 lessons and 11 tests, all played on the board | ✓ | ✓ | ✓ |
@@ -99,7 +99,7 @@ All settings are in [`.env.example`](.env.example). Copy it to `.env`.
 
 There is no account and no tracking in either.
 
-- **chess.com or Lichess** gets your username when the app fetches your games from its public API.
+- **chess.com, Lichess or PlayStrategy** gets your username when the app fetches your games from its public API.
 - **Anthropic** gets the position, the moves and your question, only when you ask one.
 - **ElevenLabs** gets the sentence to read, only if you added a key.
 
@@ -148,7 +148,7 @@ The engine decides what is true. The marks and the coach's explanations come fro
 
 - **Change the course:** [docs/lessons.md](docs/lessons.md).
 - **Change your picture:** `site/avatar.js`.
-- **Run the tests:** `npm test` starts the app against a made-up chess.com, Lichess and Claude, so it costs nothing.
+- **Run the tests:** `npm test` starts the app against a made-up chess.com, Lichess, PlayStrategy and Claude, so it costs nothing.
 
 ## Credits
 
@@ -156,7 +156,7 @@ Built on [Stockfish](https://stockfishchess.org) through [Stockfish.js](https://
 
 The screenshots show made-up players with famous old games.
 
-Not affiliated with or endorsed by Chess.com or Lichess.
+Not affiliated with or endorsed by Chess.com, Lichess or PlayStrategy.
 
 ## License
 

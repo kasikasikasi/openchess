@@ -1,10 +1,10 @@
 // Who gets in, and your settings. The games, the engine and the progress are handled by the box in hem.js.
-// The environment: PASSWORD (required on the internet), CHESS_NAME, CHESS_SITE (chess or lichess), ANTHROPIC_API_KEY, CLAUDE_MODEL, ELEVENLABS_API_KEY, VOICE_ID. The name and the Claude key can also be typed into the app.
+// The environment: PASSWORD (required on the internet), CHESS_NAME, CHESS_SITE (chess, lichess or playstrategy), ANTHROPIC_API_KEY, CLAUDE_MODEL, ELEVENLABS_API_KEY, VOICE_ID. The name and the Claude key can also be typed into the app.
 import {Hem as Grund,json} from './hem.js';
 import {rost} from './rost.js';
 import {kaka,sammaNyckel,hmac} from './lagin.js';
 import {sida} from './sida.js';
-import {kalla,rattNamn,PLATS} from '../site/kallor.js';
+import {kalla,rattNamn,kandPlats,PLATS} from '../site/kallor.js';
 import {rad} from '../site/historik.js';
 const GAMLA=300;
 const LADA='agare',INNE='schack',AR=31536000;
@@ -12,14 +12,14 @@ export class Hem extends Grund{
  get namn(){return this.mitt??=this.las('namn')||this.env.CHESS_NAME||''}
  get hamtarGamla(){return!!this.namn}
  async kolla(farsk){return this.namn?super.kolla(farsk):0}
- // Where the player plays: chess.com or Lichess. Everything that is asked there goes through site/kallor.js.
- get plats(){return(this.las('kalla')||this.env.CHESS_SITE)=='lichess'?'lichess':'chess'}
- kallan(k=this.plats,n=this.namn){return kalla(k,n,{bas:{chess:this.env.CHESS_API,lichess:this.env.LICHESS_API},h:{'user-agent':'schackapp/1.0'}})}
+ // Where the player plays: chess.com, Lichess or PlayStrategy. Everything that is asked there goes through site/kallor.js.
+ get plats(){return kandPlats(this.las('kalla')||this.env.CHESS_SITE)}
+ kallan(k=this.plats,n=this.namn){return kalla(k,n,{bas:{chess:this.env.CHESS_API,lichess:this.env.LICHESS_API,playstrategy:this.env.PLAYSTRATEGY_API},h:{'user-agent':'schackapp/1.0'}})}
  async manad(ar,m){return this.kallan().manad(ar,m)}
- // Lichess sorts by when a game began. The last two days are read each time, and the latest sixty now and then, for the long games by correspondence.
- async farska(){if(this.plats!='lichess')return super.farska();const K=this.kallan(),nu=Date.now();if(!this.las('helt')){this.satt('helt',nu);return 0}const helt=nu-this.las('helt')>6*3600e3,G=helt?await K.senaste(60):await K.sedan((this.las('kollad')?.t||nu)-2*864e5);if(helt)this.satt('helt',nu);return this.ta(G)}
- // Old games for the statistics. chess.com by the month (hem.js), Lichess three hundred at a time from the newest and back. arkiv: what is left to read.
- async gamla(){if(!this.hamtarGamla)return false;if(this.plats!='lichess'){if(!this.las('arkiv'))this.satt('arkiv',await this.kallan().manader());return super.gamla()}
+ // Lichess and PlayStrategy sort by when a game began. The last two days are read each time, and the latest sixty now and then, for the long games by correspondence.
+ async farska(){if(this.plats=='chess')return super.farska();const K=this.kallan(),nu=Date.now();if(!this.las('helt')){this.satt('helt',nu);return 0}const helt=nu-this.las('helt')>6*3600e3,G=helt?await K.senaste(60):await K.sedan((this.las('kollad')?.t||nu)-2*864e5);if(helt)this.satt('helt',nu);return this.ta(G)}
+ // Old games for the statistics. chess.com by the month (hem.js), Lichess and PlayStrategy three hundred at a time from the newest and back. arkiv: what is left to read.
+ async gamla(){if(!this.hamtarGamla)return false;if(this.plats=='chess'){if(!this.las('arkiv'))this.satt('arkiv',await this.kallan().manader());return super.gamla()}
   // Reading three hundred takes a while, so the reviews go first.
   const t=(this.las('arkiv')||[Date.now()])[0];if(!t||this.q("SELECT 1 FROM partier WHERE status='ko' LIMIT 1").length)return false;const{partier,fran}=await this.kallan().fore(t,GAMLA),R=partier.map(p=>{try{return rad(p,null)}catch{return null}}).filter(Boolean);if(R.length)this.q('INSERT OR REPLACE INTO gammalt VALUES(?,?)','L'+t,JSON.stringify(R));this.satt('arkiv',fran?[fran]:[]);return fran>0}
  get nyckel(){return this.las('claude')||this.env.ANTHROPIC_API_KEY||''}
@@ -32,7 +32,7 @@ export class Hem extends Grund{
  async fetch(req){const v=new URL(req.url).pathname,m=req.method;
   if(v=='/api/installning'){if(m=='PUT'){const x=await req.json().catch(()=>({}));
     if(x.claude!==undefined){const k=String(x.claude).trim();if(k&&!/^sk-ant-[\w-]{20,300}$/.test(k))return json({fel:'The key should start with sk-ant-.'},400);this.satt('claude',k)}
-    if(x.namn!==undefined){const n=String(x.namn).trim(),k=x.kalla=='lichess'?'lichess':'chess';if(!rattNamn(k,n))return json({fel:`That isn't a ${PLATS[k]} username.`},400);try{await this.bytNamn(n,k)}catch(e){return json({fel:e.message},400)}}}
+    if(x.namn!==undefined){const n=String(x.namn).trim(),k=kandPlats(x.kalla);if(!rattNamn(k,n))return json({fel:`That isn't a ${PLATS[k]} username.`},400);try{await this.bytNamn(n,k)}catch(e){return json({fel:e.message},400)}}}
    else if(m!='GET')return json({fel:'not found'},404);
    // The key never leaves the server again.
    return json({namn:this.namn,kalla:this.plats,claude:!!(this.nyckel||this.env.CLAUDE_INLOGGAD),losen:!!this.env.PASSWORD})}

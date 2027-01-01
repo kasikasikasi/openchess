@@ -13,7 +13,7 @@ let laget=null;const lage=()=>laget??=api('installning').catch(e=>{laget=null;th
 // The name can be changed in Settings. The server starts over with the new games.
 export const byt=async(t,k)=>{const r=rent(t);laget=null;const s=await api('installning','PUT',{namn:r.namn,kalla:r.kalla||k});S.cc=s.namn||r.namn;S.kalla=s.kalla||'chess';spara();return s};
 const kalkort=k=>`<span class="tvaval" role="radiogroup" aria-label="Where you play">${Object.entries(PLATS).map(([n,t])=>`<button type="button" role="radio" data-k="${n}" aria-checked="${n==k}">${t}</button>`).join('')}</span>`;
-// The two places to pick from. Gives back which one is chosen.
+// The places to pick from. Gives back which one is chosen.
 function valj(el,vid=()=>{}){const B=[...el.querySelectorAll('.tvaval button')],satt=k=>B.forEach(b=>b.setAttribute('aria-checked',b.dataset.k==k));B.forEach(b=>b.onclick=()=>{satt(b.dataset.k);vid(b.dataset.k)});return{satt,k:()=>B.find(b=>b.ariaChecked=='true')?.dataset.k||'chess'}}
 
 /* ---------- the first page ---------- */
