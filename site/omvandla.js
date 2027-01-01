@@ -1,4 +1,4 @@
-// From what chess.com and Lichess answer to what the app needs. Pure functions, used by the server and in the browser.
+// From what chess.com, Lichess and PlayStrategy answer to what the app needs. Pure functions, used by the server and in the browser.
 import {Chess} from './chess.js';
 const VANN={checkmated:'matt',resigned:'uppgivet',timeout:'på tid',abandoned:'lämnade'},REMI={agreed:'överens',repetition:'upprepning',stalemate:'patt',insufficient:'för få pjäser','50move':'femtio drag',timevsinsufficient:'på tid mot för få pjäser'};
 export const partiId=url=>String(url||'').match(/\/(?:live|daily|game)\/(?!live|daily|game)([\w-]{6,40})/)?.[1]||null;
@@ -17,6 +17,11 @@ export const lichessId=url=>String(url||'').match(/lichess\.org\/(?!training|stu
 export function urLichess(g,namn){if(g.variant!='standard'||g.initialFen||!g.pgn||!g.moves||/^(created|started|aborted|noStart)$/.test(g.status))return null;const n=(namn||'').toLowerCase(),P=g.players||{},me=!n?null:P.white?.user?.id==n?'w':P.black?.user?.id==n?'b':null,v=g.winner?g.winner[0]:null,k=g.clock;
  const sp=p=>({namn:p?.user?.name||(p?.aiLevel?`Stockfish ${p.aiLevel}`:'Anonymous'),rating:p?.rating||null});
  return{id:g.id,uuid:null,url:`https://lichess.org/${g.id}${me=='b'?'/black':''}`,slutade:g.lastMoveAt||g.createdAt,tc:TEMPO[g.speed]||null,bas:k?k.initial+(k.increment?'+'+k.increment:''):g.daysPerTurn?`1/${g.daysPerTurn*86400}`:null,vit:sp(P.white),svart:sp(P.black),me,vann:v,hur:v?LI[g.status]||'':g.status=='stalemate'?'patt':g.status=='outoftime'?'på tid mot för få pjäser':remi(g.pgn),facit:null,pgn:g.pgn}}
+// PlayStrategy is built on Lichess's code. It has many board games, so only its standard chess (lib 0) is read. It calls white p1 and black p2, in the PGN's tags too.
+const VIT={p1:'white',p2:'black'};
+export const playstrategyId=url=>String(url||'').match(/playstrategy\.org\/(?!training|study|editor|analysis|practice|insights|@)([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?![A-Za-z0-9])/)?.[1]||null;
+export function urPlaystrategy(g,namn){if(g.lib!==0)return null;const P=g.players||{},pgn=g.pgn?.replace(/^\[(P1|P2)(Elo|RatingDiff|Title)? /gm,(_,p,x='')=>`[${p=='P1'?'White':'Black'}${x} `),p=urLichess({...g,pgn,players:{white:P.p1,black:P.p2},winner:VIT[g.winner]},namn);
+ return p&&{...p,url:`https://playstrategy.org/${g.id}${p.me=='b'?'/p2':''}`}}
 // A game pasted in as PGN.
 const namnet=n=>/^[?\s]*$/.test(n||'')?null:n;
 export function urPgn(pgn,namn){const c=new Chess;c.loadPgn(pgn);const h=c.getHeaders?.()||c.header(),n=namn.toLowerCase(),me=h.White?.toLowerCase()==n?'w':h.Black?.toLowerCase()==n?'b':null,v=h.Result=='1-0'?'w':h.Result=='0-1'?'b':null;if(!c.history().length)throw new Error('no moves');
